@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.Git.Mcp.Git;
 using Credfeto.Git.Mcp.History;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
@@ -75,22 +74,14 @@ public sealed class LogTool : GitTool
 
     private async ValueTask<bool> HasCommitsAsync(CancellationToken cancellationToken)
     {
-        GitResult result = await this._context.RunAsync(
+        // --verify --quiet exits 1 with no output when HEAD has no commit yet; anything else is a real failure
+        string? head = await this._context.RunOrNoneAsync(
+            operation: ToolNames.LOG,
             arguments: HeadExists,
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
         );
 
-        // --verify --quiet exits 1 with no output when HEAD has no commit yet; anything else is a real failure
-        return result.ExitCode switch
-        {
-            0 => true,
-            1 => false,
-            _ => throw await this._context.FailureAsync(
-                operation: ToolNames.LOG,
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
+        return head is not null;
     }
 }

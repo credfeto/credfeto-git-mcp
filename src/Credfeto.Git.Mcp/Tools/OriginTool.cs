@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.Git.Mcp.Git;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
 using Credfeto.Git.Mcp.Remote;
@@ -34,22 +33,12 @@ public sealed class OriginTool : GitTool
         CancellationToken cancellationToken
     )
     {
-        GitResult result = await this._context.RunAsync(
+        string url = await this._context.RunOrNoneAsync(
+            operation: "config",
             arguments: Url,
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
-        );
-
-        string url = result.ExitCode switch
-        {
-            0 => result.Output,
-            1 => throw new ToolFailedException(ToolContext.NO_ORIGIN),
-            _ => throw await this._context.FailureAsync(
-                operation: "config",
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
+        ) ?? throw new ToolFailedException(ToolContext.NO_ORIGIN);
 
         OriginResponse response = OriginUrl.Parse(url)
             ?? throw new ToolFailedException("The origin URL could not be read");
