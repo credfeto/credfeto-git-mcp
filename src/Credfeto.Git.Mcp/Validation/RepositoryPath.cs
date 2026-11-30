@@ -20,6 +20,18 @@ public static class RepositoryPath
     // The path relative to the repository root, with '/' separators ("." for the root itself)
     public static string Resolve(string repositoryRoot, string? path)
     {
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: true);
+    }
+
+    // The same checks for a path read at a ref, which need not exist in the work tree, so only the text is checked:
+    // nothing on disk is looked at
+    public static string ResolveAtRef(string repositoryRoot, string? path)
+    {
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: false);
+    }
+
+    private static string Resolve(string repositoryRoot, string? path, bool inWorkTree)
+    {
         if (!IsAcceptableText(path))
         {
             throw new InvalidRepositoryPathException();
@@ -39,7 +51,7 @@ public static class RepositoryPath
         if (
             Path.IsPathRooted(relative)
             || parts.Any(IsForbiddenComponent)
-            || HasSymlinkedFolder(root: root, parts: parts)
+            || inWorkTree && HasSymlinkedFolder(root: root, parts: parts)
         )
         {
             throw new InvalidRepositoryPathException();

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -7,16 +6,13 @@ using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Fetch;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
-using Credfeto.Git.Mcp.Tools.Exceptions;
 
 namespace Credfeto.Git.Mcp.Tools;
 
 public sealed class FetchTool : GitTool
 {
-    public const string REMOTE = "origin";
+    public const string REMOTE = ToolContext.ORIGIN;
     public const int MAXIMUM_REFS = 100;
-
-    private static readonly string[] Remotes = ["remote"];
 
     // Symbolic refs (origin/HEAD) print an empty line, so they are left out: they only follow the branch they name
     private static readonly string[] RemoteRefs =
@@ -48,7 +44,7 @@ public sealed class FetchTool : GitTool
         CancellationToken cancellationToken
     )
     {
-        await this.RequireOriginAsync(cancellationToken);
+        await this._context.RequireOriginAsync(cancellationToken);
 
         IReadOnlyDictionary<string, string> before = await this.RemoteRefsAsync(cancellationToken);
         _ = await this._context.RunCheckedAsync(
@@ -74,21 +70,6 @@ public sealed class FetchTool : GitTool
         );
 
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.FetchResponse);
-    }
-
-    private async ValueTask RequireOriginAsync(CancellationToken cancellationToken)
-    {
-        string remotes = await this._context.RunCheckedAsync(
-            operation: "remote",
-            arguments: Remotes,
-            timeout: ToolContext.LocalTimeout,
-            cancellationToken: cancellationToken
-        );
-
-        if (!remotes.Split('\n').Contains(value: REMOTE, comparer: StringComparer.Ordinal))
-        {
-            throw new ToolFailedException("This repository has no origin remote");
-        }
     }
 
     private async ValueTask<IReadOnlyDictionary<string, string>> RemoteRefsAsync(CancellationToken cancellationToken)
