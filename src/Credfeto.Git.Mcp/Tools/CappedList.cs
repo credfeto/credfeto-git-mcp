@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,7 +14,7 @@ public static class CappedList
 
     public static IReadOnlyList<T> Inline<T>(IReadOnlyList<T> entries)
     {
-        return [.. entries.Take(MAXIMUM_ENTRIES)];
+        return IsTruncated(entries) ? [.. entries.Take(MAXIMUM_ENTRIES)] : entries;
     }
 
     public static bool IsTruncated<T>(IReadOnlyList<T> entries)
@@ -35,9 +36,16 @@ public static class CappedList
             return null;
         }
 
+        StringBuilder text = new();
+
+        foreach (T entry in entries)
+        {
+            _ = text.Append(line(entry)).Append('\n');
+        }
+
         return await context.Output.WriteTextAsync(
             fileName: fileName,
-            content: string.Concat(entries.Select(entry => line(entry) + "\n")),
+            content: text.ToString(),
             cancellationToken: cancellationToken
         );
     }
