@@ -7,8 +7,18 @@ namespace Credfeto.Git.Mcp.Json;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 )]
+[JsonSerializable(typeof(BranchesResponse))]
+[JsonSerializable(typeof(CompareResponse))]
 [JsonSerializable(typeof(DiffResponse))]
 [JsonSerializable(typeof(FetchResponse))]
+[JsonSerializable(typeof(IdentityResponse))]
 [JsonSerializable(typeof(LogResponse))]
+[JsonSerializable(typeof(LsFilesResponse))]
+[JsonSerializable(typeof(LsRemoteResponse))]
+[JsonSerializable(typeof(LsTreeResponse))]
+[JsonSerializable(typeof(OriginResponse))]
+[JsonSerializable(typeof(RevParseResponse))]
+[JsonSerializable(typeof(ShowCommitResponse))]
+[JsonSerializable(typeof(ShowFileResponse))]
 [JsonSerializable(typeof(StatusResponse))]
 public sealed partial class GitMcpJsonContext : JsonSerializerContext;

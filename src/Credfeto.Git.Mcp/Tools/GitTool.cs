@@ -71,6 +71,7 @@ public abstract class GitTool : McpServerTool
                     is ToolArgumentException
                         or ToolFailedException
                         or InvalidRefNameException
+                        or InvalidRevisionException
                         or InvalidRepositoryPathException
             )
         {
