@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Branches;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
+using Credfeto.Git.Mcp.Validation;
 
 namespace Credfeto.Git.Mcp.Tools;
 
@@ -15,8 +16,7 @@ public sealed class BranchesTool : GitTool
 {
     public const string FULL_LIST_FILE = "branches.txt";
 
-    private const string LOCAL_BRANCHES = "refs/heads/";
-    private const string REMOTE_BRANCHES = "refs/remotes/" + ToolContext.ORIGIN + "/";
+    private const string REMOTE_BRANCHES = GitRefName.REMOTES + ToolContext.ORIGIN + "/";
     private const string REMOTE_PREFIX = ToolContext.ORIGIN + "/";
 
     private static readonly SchemaProperty Remote = new(
@@ -70,7 +70,7 @@ public sealed class BranchesTool : GitTool
                 "for-each-ref",
                 "--sort=refname",
                 BranchListParser.FORMAT,
-                remote ? REMOTE_BRANCHES : LOCAL_BRANCHES,
+                remote ? REMOTE_BRANCHES : GitRefName.HEADS,
             ],
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken

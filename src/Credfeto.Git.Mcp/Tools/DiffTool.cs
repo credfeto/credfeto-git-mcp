@@ -16,7 +16,6 @@ public sealed class DiffTool : GitTool
 {
     public const int MAXIMUM_FILES = 200;
     public const string MAIN_BRANCH = "main";
-    public const string ORIGIN = "origin";
 
     // No colour, and no external diff or textconv programs from the repository's configuration
     private static readonly string[] Common = ["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
@@ -119,7 +118,7 @@ public sealed class DiffTool : GitTool
     {
         string[] candidates =
         [
-            GitRefName.RemoteBranch(remote: ORIGIN, branch: MAIN_BRANCH),
+            GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: MAIN_BRANCH),
             GitRefName.Branch(MAIN_BRANCH),
         ];
 

@@ -6,12 +6,12 @@ using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Fetch;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
+using Credfeto.Git.Mcp.Validation;
 
 namespace Credfeto.Git.Mcp.Tools;
 
 public sealed class FetchTool : GitTool
 {
-    public const string REMOTE = ToolContext.ORIGIN;
     public const int MAXIMUM_REFS = 100;
 
     // Symbolic refs (origin/HEAD) print an empty line, so they are left out: they only follow the branch they name
@@ -19,11 +19,19 @@ public sealed class FetchTool : GitTool
     [
         "for-each-ref",
         "--format=%(if)%(symref)%(then)%(else)%(objectname) %(refname)%(end)",
-        "refs/remotes/" + REMOTE + "/",
+        GitRefName.REMOTES + ToolContext.ORIGIN + "/",
     ];
 
     // --prune only removes origin's remote-tracking refs that are gone from origin; local branches are never touched
-    private static readonly string[] Fetch = ["fetch", "--quiet", "--prune", "--no-recurse-submodules", "--", REMOTE];
+    private static readonly string[] Fetch =
+    [
+        "fetch",
+        "--quiet",
+        "--prune",
+        "--no-recurse-submodules",
+        "--",
+        ToolContext.ORIGIN,
+    ];
 
     private readonly ToolContext _context;
 
@@ -57,7 +65,7 @@ public sealed class FetchTool : GitTool
 
         RemoteRefChanges changes = RemoteRefChanges.Compare(before: before, after: after);
         FetchResponse response = new(
-            Remote: REMOTE,
+            Remote: ToolContext.ORIGIN,
             AddedCount: changes.Added.Count,
             UpdatedCount: changes.Updated.Count,
             RemovedCount: changes.Removed.Count,
