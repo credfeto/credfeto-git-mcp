@@ -9,7 +9,22 @@ public static class ToolCatalog
 {
     public static IReadOnlyList<McpServerTool> Create(ToolContext context)
     {
-        return Sort([new StatusTool(context), new DiffTool(context), new LogTool(context), new FetchTool(context)]);
+        return Sort([
+            new StatusTool(context),
+            new DiffTool(context),
+            new LogTool(context),
+            new FetchTool(context),
+            new RevParseTool(context),
+            new ShowFileTool(context),
+            new ShowCommitTool(context),
+            new CompareTool(context),
+            new BranchesTool(context),
+            new LsFilesTool(context),
+            new IdentityTool(context),
+            new OriginTool(context),
+            new LsRemoteTool(context),
+            new LsTreeTool(context),
+        ]);
     }
 
     // The server's tool collection lists tools in the order they were added, so sorting here, in one place, keeps

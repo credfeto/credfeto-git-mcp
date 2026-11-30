@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Git;
@@ -14,8 +15,13 @@ namespace Credfeto.Git.Mcp.Tools;
 // client as fixed text; git's own error output goes to a file in the session folder, and only its path is returned
 public sealed class ToolContext
 {
+    public const string ORIGIN = "origin";
+    public const string NO_ORIGIN = "This repository has no origin remote";
+
     public static readonly TimeSpan LocalTimeout = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan NetworkTimeout = TimeSpan.FromMinutes(5);
+
+    private static readonly string[] Remotes = ["remote"];
 
     private readonly string? _git;
 
@@ -127,6 +133,22 @@ public sealed class ToolContext
         catch (Exception exception) when (exception is GitUnavailableException or GitTimeoutException)
         {
             throw new ToolFailedException(message: exception.Message, innerException: exception);
+        }
+    }
+
+    // The tools that talk to a remote only ever use origin, so a repository without one is refused up front
+    public async ValueTask RequireOriginAsync(CancellationToken cancellationToken)
+    {
+        string remotes = await this.RunCheckedAsync(
+            operation: "remote",
+            arguments: Remotes,
+            timeout: LocalTimeout,
+            cancellationToken: cancellationToken
+        );
+
+        if (!remotes.Split('\n').Contains(value: ORIGIN, comparer: StringComparer.Ordinal))
+        {
+            throw new ToolFailedException(NO_ORIGIN);
         }
     }
 

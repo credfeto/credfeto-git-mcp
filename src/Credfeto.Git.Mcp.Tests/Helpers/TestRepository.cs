@@ -12,18 +12,16 @@ namespace Credfeto.Git.Mcp.Tests.Helpers;
 public sealed class TestRepository : IDisposable
 {
     private readonly TemporaryDirectory _directory;
+    private readonly string _git;
 
-    private TestRepository(TemporaryDirectory directory)
+    private TestRepository(TemporaryDirectory directory, string git)
     {
         this._directory = directory;
+        this._git = git;
         this.Root = directory.Combine("work");
         this.Origin = directory.Combine("origin.git");
         this.OutputDirectory = directory.Combine("output");
-        this.Context = new(
-            repositoryRoot: this.Root,
-            git: TestGit.Executable,
-            output: new OutputFolder(this.OutputDirectory)
-        );
+        this.Context = new(repositoryRoot: this.Root, git: git, output: new OutputFolder(this.OutputDirectory));
     }
 
     public string Root { get; }
@@ -42,7 +40,10 @@ public sealed class TestRepository : IDisposable
     // An empty repository: main has no commits yet
     public static async ValueTask<TestRepository> CreateEmptyAsync(CancellationToken cancellationToken)
     {
-        TestRepository repository = new(new TemporaryDirectory());
+        TestRepository repository = new(
+            directory: new TemporaryDirectory(),
+            git: await TestGit.HermeticExecutableAsync(cancellationToken)
+        );
         _ = Directory.CreateDirectory(repository.Root);
         await TestGit.InitAsync(repository: repository.Root, cancellationToken: cancellationToken);
 
@@ -98,6 +99,67 @@ public sealed class TestRepository : IDisposable
     public async ValueTask GitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         _ = await TestGit.RunAsync(repository: this.Root, arguments: arguments, cancellationToken: cancellationToken);
+    }
+
+    public async ValueTask<string> ShaAsync(string revision, CancellationToken cancellationToken)
+    {
+        string output = await TestGit.RunAsync(
+            repository: this.Root,
+            arguments: ["rev-parse", "--verify", revision],
+            cancellationToken: cancellationToken
+        );
+
+        return output.Trim();
+    }
+
+    // A context on this repository whose git exits 2 when its arguments match the shell case pattern, and is the real
+    // git otherwise: the only way to reach a failure that real git never gives once the earlier commands succeeded
+    public ValueTask<ToolContext> ContextWithGitFailingOnAsync(string pattern, CancellationToken cancellationToken)
+    {
+        return this.ContextWithWrappedGitAsync(
+            name: "failing-git",
+            prelude: "case \"$*\" in\n  " + pattern + ") echo 'simulated failure' >&2; exit 2 ;;\nesac\n",
+            cancellationToken: cancellationToken
+        );
+    }
+
+    // A context on this repository whose git ignores the user's global and system config, so only the repository's
+    // own settings are seen
+    public ValueTask<ToolContext> ContextWithoutUserConfigAsync(CancellationToken cancellationToken)
+    {
+        return this.ContextWithWrappedGitAsync(
+            name: "isolated-git",
+            prelude: "GIT_CONFIG_GLOBAL=/dev/null\nGIT_CONFIG_NOSYSTEM=1\nexport GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM\n",
+            cancellationToken: cancellationToken
+        );
+    }
+
+    private async ValueTask<ToolContext> ContextWithWrappedGitAsync(
+        string name,
+        string prelude,
+        CancellationToken cancellationToken
+    )
+    {
+        string script = this._directory.Combine(name);
+        await File.WriteAllTextAsync(
+            path: script,
+            contents: "#!/bin/sh\n" + prelude + "exec '" + this._git + "' \"$@\"\n",
+            cancellationToken: cancellationToken
+        );
+
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                path: script,
+                mode: UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+            );
+        }
+
+        return new(
+            repositoryRoot: this.Root,
+            git: script,
+            output: new OutputFolder(this._directory.Combine(name + "-output"))
+        );
     }
 
     // A second clone of origin, to change origin behind this repository's back

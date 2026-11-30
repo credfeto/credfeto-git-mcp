@@ -42,7 +42,26 @@ public sealed class McpServerTests : TestBase
 
         IReadOnlyList<string> names = await ListToolsAsync(options: options, cancellationToken: cancellationToken);
 
-        Assert.Equal(expected: ["diff", "fetch", "log", "status"], actual: names);
+        Assert.Equal(
+            expected:
+            [
+                "branches",
+                "compare",
+                "diff",
+                "fetch",
+                "identity",
+                "log",
+                "ls_files",
+                "ls_remote",
+                "ls_tree",
+                "origin",
+                "rev_parse",
+                "show_commit",
+                "show_file",
+                "status",
+            ],
+            actual: names
+        );
         Assert.Equal(expected: [.. names.Order(System.StringComparer.OrdinalIgnoreCase)], actual: names);
     }
 
