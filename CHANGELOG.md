@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- show_file, show_commit, rev_parse, compare, branches, ls_files, identity, origin, ls_remote, ls_tree
 ### Fixed
 ### Changed
 ### Deprecated
@@ -23,7 +24,7 @@ Releases that have at least been deployed to staging, BUT NOT necessarily releas
 
 ## [0.0.3] - 2026-11-24
 ### Added
-- git MCP server (credfeto-git-mcp) with read-only status, diff, log and fetch tools that take no free-form refs, paths or options; tools/list sorted by name
+- git MCP server with read-only status, diff, log and fetch tools; tools/list sorted by name
 
 ## [0.0.2] - 2026-11-15
 ### Changed
