@@ -57,6 +57,29 @@ public static class Revisions
         return result.Succeeded ? result.Output.Trim() : null;
     }
 
+    // Throws unless the path exists in the commit as the expected object type (blob or tree)
+    public static async ValueTask RequireObjectTypeAsync(
+        ToolContext context,
+        string commit,
+        string path,
+        string expectedType,
+        string wrongTypeMessage,
+        CancellationToken cancellationToken
+    )
+    {
+        string type = await ObjectTypeAsync(
+            context: context,
+            commit: commit,
+            path: path,
+            cancellationToken: cancellationToken
+        ) ?? throw new ToolFailedException(PATH_MISSING);
+
+        if (!StringComparer.Ordinal.Equals(x: type, y: expectedType))
+        {
+            throw new ToolFailedException(wrongTypeMessage);
+        }
+    }
+
     // <sha>:<path>, with "<sha>:" for the root tree
     public static string ObjectName(string commit, string path)
     {

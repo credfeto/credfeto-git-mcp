@@ -83,18 +83,15 @@ public sealed class LsTreeTool : GitTool
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.LsTreeResponse);
     }
 
-    private async ValueTask RequireFolderAsync(string commit, string folder, CancellationToken cancellationToken)
+    private ValueTask RequireFolderAsync(string commit, string folder, CancellationToken cancellationToken)
     {
-        string type = await Revisions.ObjectTypeAsync(
+        return Revisions.RequireObjectTypeAsync(
             context: this._context,
             commit: commit,
             path: folder,
+            expectedType: "tree",
+            wrongTypeMessage: "The path is not a folder at the ref",
             cancellationToken: cancellationToken
-        ) ?? throw new ToolFailedException(Revisions.PATH_MISSING);
-
-        if (!StringComparer.Ordinal.Equals(x: type, y: "tree"))
-        {
-            throw new ToolFailedException("The path is not a folder at the ref");
-        }
+        );
     }
 }
