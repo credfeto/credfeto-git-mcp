@@ -43,16 +43,23 @@ public sealed class ToolContext
             : new(git: this._git, repositoryRoot: this.RepositoryRoot);
     }
 
-    public async ValueTask<GitResult> RunAsync(
+    public ValueTask<GitResult> RunAsync(
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
         CancellationToken cancellationToken
     )
     {
+        return GuardAsync(() =>
+            this.CreateGit().RunAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken)
+        );
+    }
+
+    // Reports a missing git or a timeout as a tool failure
+    private static async ValueTask<GitResult> GuardAsync(Func<ValueTask<GitResult>> run)
+    {
         try
         {
-            return await this.CreateGit()
-                .RunAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken);
+            return await run();
         }
         catch (Exception exception) when (exception is GitUnavailableException or GitTimeoutException)
         {
@@ -114,26 +121,21 @@ public sealed class ToolContext
         }
     }
 
-    private async ValueTask<GitResult> RunToFileAsync(
+    private ValueTask<GitResult> RunToFileAsync(
         IReadOnlyList<string> arguments,
         string outputFile,
         CancellationToken cancellationToken
     )
     {
-        try
-        {
-            return await this.CreateGit()
+        return GuardAsync(() =>
+            this.CreateGit()
                 .RunToFileAsync(
                     arguments: arguments,
                     outputFile: outputFile,
                     timeout: LocalTimeout,
                     cancellationToken: cancellationToken
-                );
-        }
-        catch (Exception exception) when (exception is GitUnavailableException or GitTimeoutException)
-        {
-            throw new ToolFailedException(message: exception.Message, innerException: exception);
-        }
+                )
+        );
     }
 
     // The tools that talk to a remote only ever use origin, so a repository without one is refused up front

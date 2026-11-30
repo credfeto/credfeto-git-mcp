@@ -71,24 +71,22 @@ public sealed class CompareTool : GitTool
             cancellationToken: cancellationToken
         );
         string[] fields = counts.Trim().Split('\t');
+        int ahead = Count(fields[^1]);
 
         CompareResponse response = new(
             Base: baseName,
             Head: headName,
             BaseSha: baseSha,
             HeadSha: headSha,
-            Ahead: Count(fields[^1]),
+            Ahead: ahead,
             Behind: Count(fields[0]),
             MergeBase: await this.MergeBaseAsync(
                 baseSha: baseSha,
                 headSha: headSha,
                 cancellationToken: cancellationToken
             ),
-            Merged: await this.IsAncestorAsync(
-                ancestor: headSha,
-                descendant: baseSha,
-                cancellationToken: cancellationToken
-            )
+            // head is already merged into base exactly when no commit is only on head
+            Merged: ahead == 0
         );
 
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.CompareResponse);
@@ -107,30 +105,6 @@ public sealed class CompareTool : GitTool
         {
             0 => result.Output.Trim(),
             1 => null,
-            _ => throw await this._context.FailureAsync(
-                operation: "merge-base",
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
-    }
-
-    private async ValueTask<bool> IsAncestorAsync(
-        string ancestor,
-        string descendant,
-        CancellationToken cancellationToken
-    )
-    {
-        GitResult result = await this._context.RunAsync(
-            arguments: ["merge-base", "--is-ancestor", ancestor, descendant],
-            timeout: ToolContext.LocalTimeout,
-            cancellationToken: cancellationToken
-        );
-
-        return result.ExitCode switch
-        {
-            0 => true,
-            1 => false,
             _ => throw await this._context.FailureAsync(
                 operation: "merge-base",
                 result: result,

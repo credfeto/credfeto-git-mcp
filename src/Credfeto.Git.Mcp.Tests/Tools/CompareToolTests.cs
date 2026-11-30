@@ -88,15 +88,13 @@ public sealed class CompareToolTests : TestBase
         Assert.False(condition: root.GetProperty("merged").GetBoolean(), userMessage: "other is not in main");
     }
 
-    [Theory]
-    [InlineData("*' merge-base '[0-9a-f]*")]
-    [InlineData("*' merge-base --is-ancestor '*")]
-    public async Task AMergeBaseFailureIsReportedAsync(string pattern)
+    [Fact]
+    public async Task AMergeBaseFailureIsReportedAsync()
     {
         CancellationToken cancellationToken = this.CancellationToken();
         using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
         ToolContext context = await repository.ContextWithGitFailingOnAsync(
-            pattern: pattern,
+            pattern: "*' merge-base '[0-9a-f]*",
             cancellationToken: cancellationToken
         );
 

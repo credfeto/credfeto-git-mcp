@@ -77,19 +77,16 @@ public sealed class ShowFileTool : GitTool
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.ShowFileResponse);
     }
 
-    private async ValueTask RequireFileAsync(string commit, string path, CancellationToken cancellationToken)
+    private ValueTask RequireFileAsync(string commit, string path, CancellationToken cancellationToken)
     {
-        string type = await Revisions.ObjectTypeAsync(
+        return Revisions.RequireObjectTypeAsync(
             context: this._context,
             commit: commit,
             path: path,
+            expectedType: "blob",
+            wrongTypeMessage: "The path is not a file at the ref",
             cancellationToken: cancellationToken
-        ) ?? throw new ToolFailedException(Revisions.PATH_MISSING);
-
-        if (!StringComparer.Ordinal.Equals(x: type, y: "blob"))
-        {
-            throw new ToolFailedException("The path is not a file at the ref");
-        }
+        );
     }
 
     private static async ValueTask<ShowFileResponse> ReadAsync(
