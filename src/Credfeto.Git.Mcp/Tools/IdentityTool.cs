@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.Git.Mcp.Git;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
 
@@ -65,21 +64,13 @@ public sealed class IdentityTool : GitTool
         CancellationToken cancellationToken
     )
     {
-        GitResult result = await this._context.RunAsync(
+        string? value = await this._context.RunOrNoneAsync(
+            operation: "config",
             arguments: ["config", .. options, "--get", key],
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
         );
 
-        return result.ExitCode switch
-        {
-            0 => result.Output.TrimEnd('\n'),
-            1 => null,
-            _ => throw await this._context.FailureAsync(
-                operation: "config",
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
+        return value?.TrimEnd('\n');
     }
 }

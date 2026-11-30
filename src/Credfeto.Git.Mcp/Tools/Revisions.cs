@@ -21,23 +21,15 @@ public static class Revisions
     )
     {
         string valid = RevisionSpec.Validate(revision);
-        GitResult result = await context.RunAsync(
+        // --verify --quiet exits 1 with no output when the name does not resolve to a commit
+        string sha = await context.RunOrNoneAsync(
+            operation: "rev-parse",
             arguments: ["rev-parse", "--verify", "--quiet", valid + "^{commit}"],
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
-        );
+        ) ?? throw new ToolFailedException(MISSING);
 
-        // --verify --quiet exits 1 with no output when the name does not resolve to a commit
-        return result.ExitCode switch
-        {
-            0 => result.Output.Trim(),
-            1 => throw new ToolFailedException(MISSING),
-            _ => throw await context.FailureAsync(
-                operation: "rev-parse",
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
+        return sha.Trim();
     }
 
     // The type of the object at a path in a commit (blob, tree or commit), or null when nothing is there

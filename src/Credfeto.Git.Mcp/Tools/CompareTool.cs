@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.Git.Mcp.Git;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
 using Credfeto.Git.Mcp.Validation;
@@ -95,22 +94,14 @@ public sealed class CompareTool : GitTool
     // merge-base exits 1 when the two commits share no history: an answer, not a failure
     private async ValueTask<string?> MergeBaseAsync(string baseSha, string headSha, CancellationToken cancellationToken)
     {
-        GitResult result = await this._context.RunAsync(
+        string? mergeBase = await this._context.RunOrNoneAsync(
+            operation: "merge-base",
             arguments: ["merge-base", baseSha, headSha],
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
         );
 
-        return result.ExitCode switch
-        {
-            0 => result.Output.Trim(),
-            1 => null,
-            _ => throw await this._context.FailureAsync(
-                operation: "merge-base",
-                result: result,
-                cancellationToken: cancellationToken
-            ),
-        };
+        return mergeBase?.Trim();
     }
 
     private static int Count(string value)

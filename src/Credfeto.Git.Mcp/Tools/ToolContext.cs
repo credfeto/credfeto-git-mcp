@@ -86,6 +86,33 @@ public sealed class ToolContext
             : throw await this.FailureAsync(operation: operation, result: result, cancellationToken: cancellationToken);
     }
 
+    // git's output, null when git exits 1 (for the commands where that is an answer, such as a key or ref that is not
+    // there), or a ToolFailedException for any other failure
+    public async ValueTask<string?> RunOrNoneAsync(
+        string operation,
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        GitResult result = await this.RunAsync(
+            arguments: arguments,
+            timeout: timeout,
+            cancellationToken: cancellationToken
+        );
+
+        return result.ExitCode switch
+        {
+            0 => result.Output,
+            1 => null,
+            _ => throw await this.FailureAsync(
+                operation: operation,
+                result: result,
+                cancellationToken: cancellationToken
+            ),
+        };
+    }
+
     // Streams git's output to a file in the session folder and returns the file's path
     public ValueTask<string> RunToFileCheckedAsync(
         string operation,
