@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Credfeto.Git.Mcp.Models;
+using Credfeto.Git.Mcp.Validation;
 
 namespace Credfeto.Git.Mcp.Branches;
 
@@ -18,7 +19,7 @@ public static class BranchListParser
     private const string AHEAD = "ahead ";
     private const string BEHIND = "behind ";
 
-    private static readonly string[] Prefixes = ["refs/heads/", "refs/remotes/"];
+    private static readonly string[] Prefixes = [GitRefName.HEADS, GitRefName.REMOTES];
     private static readonly char[] UnitSeparator = ['\u001f'];
 
     public static IReadOnlyList<BranchInfo> Parse(string output)
