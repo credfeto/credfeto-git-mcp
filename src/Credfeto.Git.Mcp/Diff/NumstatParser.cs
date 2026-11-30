@@ -59,7 +59,8 @@ public static class NumstatParser
         );
     }
 
-    private static int Count(string value)
+    // A non-negative decimal count, or 0 when the text is not one
+    internal static int Count(string value)
     {
         return int.TryParse(s: value, style: NumberStyles.None, provider: CultureInfo.InvariantCulture, out int count)
             ? count

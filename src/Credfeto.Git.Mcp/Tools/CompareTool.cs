@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Git.Mcp.Diff;
 using Credfeto.Git.Mcp.Json;
 using Credfeto.Git.Mcp.Models;
 using Credfeto.Git.Mcp.Validation;
@@ -70,7 +70,7 @@ public sealed class CompareTool : GitTool
             cancellationToken: cancellationToken
         );
         string[] fields = counts.Trim().Split('\t');
-        int ahead = Count(fields[^1]);
+        int ahead = NumstatParser.Count(fields[^1]);
 
         CompareResponse response = new(
             Base: baseName,
@@ -78,7 +78,7 @@ public sealed class CompareTool : GitTool
             BaseSha: baseSha,
             HeadSha: headSha,
             Ahead: ahead,
-            Behind: Count(fields[0]),
+            Behind: NumstatParser.Count(fields[0]),
             MergeBase: await this.MergeBaseAsync(
                 baseSha: baseSha,
                 headSha: headSha,
@@ -102,12 +102,5 @@ public sealed class CompareTool : GitTool
         );
 
         return mergeBase?.Trim();
-    }
-
-    private static int Count(string value)
-    {
-        return int.TryParse(s: value, style: NumberStyles.None, provider: CultureInfo.InvariantCulture, out int count)
-            ? count
-            : 0;
     }
 }
