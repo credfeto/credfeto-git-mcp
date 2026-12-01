@@ -11,5 +11,6 @@ public sealed record StatusReport(
     string? Upstream,
     int? Ahead,
     int? Behind,
-    IReadOnlyList<StatusEntry> Entries
+    IReadOnlyList<StatusEntry> Entries,
+    IReadOnlyList<string> Ignored
 );

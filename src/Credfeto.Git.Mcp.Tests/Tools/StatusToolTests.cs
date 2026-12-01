@@ -138,7 +138,190 @@ public sealed class StatusToolTests : TestBase
             cancellationToken: cancellationToken
         );
 
-        Assert.Equal(expected: "Unknown parameter; this tool takes: no parameters", actual: error);
+        Assert.Equal(expected: "Unknown parameter; this tool takes: include_ignored", actual: error);
+    }
+
+    [Theory]
+    [InlineData("""{"include_ignored":"true"}""")]
+    [InlineData("""{"include_ignored":1}""")]
+    [InlineData("""{"include_ignored":"--output=/tmp/x"}""")]
+    public async Task ABadIncludeIgnoredIsRefusedAsync(string json)
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
+
+        string error = await ToolCalls.FailAsync(
+            tool: new StatusTool(repository.Context),
+            arguments: Arguments.Parse(json),
+            cancellationToken: cancellationToken
+        );
+
+        Assert.Equal(expected: "Invalid value for include_ignored; expected true or false", actual: error);
+    }
+
+    [Fact]
+    public async Task IgnoredFilesAreOnlyListedWhenAskedForAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await RepositoryIgnoringLogsAsync(cancellationToken);
+        await repository.WriteAsync(relative: "debug.log", content: "x\n", cancellationToken: cancellationToken);
+
+        using JsonDocument plain = await StatusAsync(
+            repository: repository,
+            json: "{}",
+            cancellationToken: cancellationToken
+        );
+        using JsonDocument withIgnored = await StatusAsync(
+            repository: repository,
+            json: """{"include_ignored":true}""",
+            cancellationToken: cancellationToken
+        );
+
+        Assert.True(
+            condition: plain.RootElement.GetProperty("clean").GetBoolean(),
+            userMessage: "ignored files do not count"
+        );
+        Assert.False(
+            condition: plain.RootElement.TryGetProperty(propertyName: "ignored", value: out _),
+            userMessage: "not asked for"
+        );
+        JsonElement root = withIgnored.RootElement;
+        Assert.True(condition: root.GetProperty("clean").GetBoolean(), userMessage: "ignored files still do not count");
+        Assert.Equal(expected: 0, actual: root.GetProperty("entryCount").GetInt32());
+        Assert.Equal(expected: 1, actual: root.GetProperty("ignoredCount").GetInt32());
+        Assert.Equal(
+            expected: "debug.log",
+            actual: Assert.Single(root.GetProperty("ignored").EnumerateArray()).GetString()
+        );
+        Assert.False(condition: root.GetProperty("ignoredTruncated").GetBoolean(), userMessage: "under the limit");
+    }
+
+    [Fact]
+    public async Task ManyIgnoredFilesGoToAFileAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await RepositoryIgnoringLogsAsync(cancellationToken);
+
+        foreach (int number in Enumerable.Range(start: 0, count: CappedList.MAXIMUM_ENTRIES + 5))
+        {
+            await repository.WriteAsync(
+                relative: "f" + number.ToString(CultureInfo.InvariantCulture) + ".log",
+                content: "x\n",
+                cancellationToken: cancellationToken
+            );
+        }
+
+        using JsonDocument answer = await StatusAsync(
+            repository: repository,
+            json: """{"include_ignored":true}""",
+            cancellationToken: cancellationToken
+        );
+
+        JsonElement root = answer.RootElement;
+        Assert.True(condition: root.GetProperty("ignoredTruncated").GetBoolean(), userMessage: "over the limit");
+        Assert.Equal(expected: CappedList.MAXIMUM_ENTRIES + 5, actual: root.GetProperty("ignoredCount").GetInt32());
+        Assert.Equal(expected: CappedList.MAXIMUM_ENTRIES, actual: root.GetProperty("ignored").GetArrayLength());
+        string file = root.GetProperty("ignoredListFile").GetString() ?? string.Empty;
+        string[] lines = await System.IO.File.ReadAllLinesAsync(path: file, cancellationToken: cancellationToken);
+        Assert.Equal(expected: CappedList.MAXIMUM_ENTRIES + 5, actual: lines.Length);
+    }
+
+    [Fact]
+    public async Task NothingInProgressIsLeftOutAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
+
+        using JsonDocument answer = await StatusAsync(
+            repository: repository,
+            json: "{}",
+            cancellationToken: cancellationToken
+        );
+
+        Assert.False(
+            condition: answer.RootElement.TryGetProperty(propertyName: "inProgress", value: out _),
+            userMessage: "no rebase or merge"
+        );
+    }
+
+    [Fact]
+    public async Task AMergeInProgressIsReportedAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
+        await repository.GitAsync(
+            arguments: ["switch", "--quiet", "-c", "feature"],
+            cancellationToken: cancellationToken
+        );
+        await repository.WriteAsync(relative: "a.txt", content: "a\n", cancellationToken: cancellationToken);
+        await repository.CommitAllAsync(message: "feature", cancellationToken: cancellationToken);
+        string feature = await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken);
+        await repository.GitAsync(arguments: ["switch", "--quiet", "main"], cancellationToken: cancellationToken);
+        await repository.GitAsync(
+            arguments: ["merge", "--quiet", "--no-ff", "--no-commit", "feature"],
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument answer = await StatusAsync(
+            repository: repository,
+            json: "{}",
+            cancellationToken: cancellationToken
+        );
+
+        JsonElement inProgress = answer.RootElement.GetProperty("inProgress");
+        Assert.Equal(expected: "merge", actual: inProgress.GetProperty("kind").GetString());
+        Assert.Equal(expected: feature, actual: inProgress.GetProperty("mergeHead").GetString());
+    }
+
+    [Fact]
+    public async Task ARebaseInProgressIsReportedAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
+        await repository.WriteAsync(relative: "a.txt", content: "a\n", cancellationToken: cancellationToken);
+        await repository.CommitAllAsync(message: "second", cancellationToken: cancellationToken);
+        await repository.WriteAsync(relative: "b.txt", content: "b\n", cancellationToken: cancellationToken);
+        await repository.CommitAllAsync(message: "third", cancellationToken: cancellationToken);
+        string onto = await repository.ShaAsync(revision: "HEAD~2", cancellationToken: cancellationToken);
+        await repository.GitAsync(
+            arguments: ["-c", "sequence.editor=sed -i -e 1s/^pick/edit/", "rebase", "--quiet", "-i", "HEAD~2"],
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument answer = await StatusAsync(
+            repository: repository,
+            json: "{}",
+            cancellationToken: cancellationToken
+        );
+
+        JsonElement inProgress = answer.RootElement.GetProperty("inProgress");
+        Assert.Equal(expected: "rebase", actual: inProgress.GetProperty("kind").GetString());
+        Assert.Equal(expected: 1, actual: inProgress.GetProperty("step").GetInt32());
+        Assert.Equal(expected: 2, actual: inProgress.GetProperty("total").GetInt32());
+        Assert.Equal(expected: onto, actual: inProgress.GetProperty("onto").GetString());
+        Assert.Equal(expected: "main", actual: inProgress.GetProperty("branch").GetString());
+    }
+
+    private static async ValueTask<TestRepository> RepositoryIgnoringLogsAsync(CancellationToken cancellationToken)
+    {
+        TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
+        await repository.WriteAsync(relative: ".gitignore", content: "*.log\n", cancellationToken: cancellationToken);
+        await repository.CommitAllAsync(message: "ignore logs", cancellationToken: cancellationToken);
+
+        return repository;
+    }
+
+    private static ValueTask<JsonDocument> StatusAsync(
+        TestRepository repository,
+        string json,
+        CancellationToken cancellationToken
+    )
+    {
+        return ToolCalls.SucceedAsync(
+            tool: new StatusTool(repository.Context),
+            arguments: Arguments.Parse(json),
+            cancellationToken: cancellationToken
+        );
     }
 
     private static string States(JsonElement root, string path)
