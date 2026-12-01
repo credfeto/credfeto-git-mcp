@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- show_file, show_commit, rev_parse, compare, branches, ls_files, identity, origin, ls_remote, ls_tree
 ### Fixed
 ### Changed
 ### Deprecated

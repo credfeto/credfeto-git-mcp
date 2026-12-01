@@ -14,9 +14,7 @@ namespace Credfeto.Git.Mcp.Tools;
 
 public sealed class DiffTool : GitTool
 {
-    public const int MAXIMUM_FILES = 200;
     public const string MAIN_BRANCH = "main";
-    public const string ORIGIN = "origin";
 
     // No colour, and no external diff or textconv programs from the repository's configuration
     private static readonly string[] Common = ["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
@@ -78,8 +76,8 @@ public sealed class DiffTool : GitTool
             FileCount: files.Count,
             Insertions: files.Sum(static file => file.Insertions ?? 0),
             Deletions: files.Sum(static file => file.Deletions ?? 0),
-            Files: [.. files.Take(MAXIMUM_FILES)],
-            Truncated: files.Count > MAXIMUM_FILES,
+            Files: CappedList.Inline(files),
+            Truncated: CappedList.IsTruncated(files),
             DiffFile: diffFile,
             DiffBytes: diffFile is null ? 0 : new FileInfo(diffFile).Length
         );
@@ -119,7 +117,7 @@ public sealed class DiffTool : GitTool
     {
         string[] candidates =
         [
-            GitRefName.RemoteBranch(remote: ORIGIN, branch: MAIN_BRANCH),
+            GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: MAIN_BRANCH),
             GitRefName.Branch(MAIN_BRANCH),
         ];
 

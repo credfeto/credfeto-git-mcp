@@ -58,11 +58,40 @@ public sealed class ToolArguments
             );
     }
 
-    public int GetInteger(SchemaProperty property)
+    // A free-text string, still to be validated by the tool, or the default (null when there is none)
+    public string? GetText(SchemaProperty property)
+    {
+        return this.GetString(property.Name) ?? property.DefaultValue;
+    }
+
+    public bool GetBoolean(SchemaProperty property)
     {
         if (!this._values.TryGetValue(key: property.Name, value: out JsonElement value))
         {
-            return property.DefaultNumber;
+            return property.DefaultBoolean;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new ToolArgumentException("Invalid value for " + property.Name + "; expected true or false"),
+        };
+    }
+
+    public int GetInteger(SchemaProperty property)
+    {
+        return this.GetOptionalInteger(property)
+            ?? property.DefaultNumber
+            ?? throw new ToolArgumentException("Missing required parameter " + property.Name);
+    }
+
+    // The whole number given, or null when the parameter was left out
+    public int? GetOptionalInteger(SchemaProperty property)
+    {
+        if (!this._values.TryGetValue(key: property.Name, value: out JsonElement value))
+        {
+            return null;
         }
 
         return

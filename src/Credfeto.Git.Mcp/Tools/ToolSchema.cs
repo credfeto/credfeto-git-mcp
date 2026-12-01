@@ -59,14 +59,16 @@ public static class ToolSchema
     private static void WriteProperty(Utf8JsonWriter writer, SchemaProperty property)
     {
         writer.WriteStartObject(property.Name);
-        writer.WriteString(propertyName: "type", value: property.WholeNumber ? "integer" : "string");
+        writer.WriteString(propertyName: "type", value: TypeName(property));
         writer.WriteString(propertyName: "description", value: property.Description);
 
         if (property.WholeNumber)
         {
-            writer.WriteNumber(propertyName: "minimum", value: property.Minimum);
-            writer.WriteNumber(propertyName: "maximum", value: property.Maximum);
-            writer.WriteNumber(propertyName: "default", value: property.DefaultNumber);
+            WriteWholeNumber(writer: writer, property: property);
+        }
+        else if (property.Boolean)
+        {
+            writer.WriteBoolean(propertyName: "default", value: property.DefaultBoolean);
         }
         else
         {
@@ -74,6 +76,27 @@ public static class ToolSchema
         }
 
         writer.WriteEndObject();
+    }
+
+    private static string TypeName(SchemaProperty property)
+    {
+        if (property.WholeNumber)
+        {
+            return "integer";
+        }
+
+        return property.Boolean ? "boolean" : "string";
+    }
+
+    private static void WriteWholeNumber(Utf8JsonWriter writer, SchemaProperty property)
+    {
+        writer.WriteNumber(propertyName: "minimum", value: property.Minimum);
+        writer.WriteNumber(propertyName: "maximum", value: property.Maximum);
+
+        if (property.DefaultNumber is { } defaultNumber)
+        {
+            writer.WriteNumber(propertyName: "default", value: defaultNumber);
+        }
     }
 
     private static void WriteChoice(Utf8JsonWriter writer, SchemaProperty property)

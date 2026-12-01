@@ -103,7 +103,7 @@ public sealed class StatusToolTests : TestBase
         CancellationToken cancellationToken = this.CancellationToken();
         using TestRepository repository = await TestRepository.CreateAsync(cancellationToken);
 
-        foreach (int number in Enumerable.Range(start: 0, count: StatusTool.MAXIMUM_ENTRIES + 5))
+        foreach (int number in Enumerable.Range(start: 0, count: CappedList.MAXIMUM_ENTRIES + 5))
         {
             await repository.WriteAsync(
                 relative: "f" + number.ToString(CultureInfo.InvariantCulture) + ".txt",
@@ -120,10 +120,10 @@ public sealed class StatusToolTests : TestBase
 
         JsonElement root = answer.RootElement;
         Assert.True(condition: root.GetProperty("truncated").GetBoolean(), userMessage: "over the limit");
-        Assert.Equal(expected: StatusTool.MAXIMUM_ENTRIES, actual: root.GetProperty("entries").GetArrayLength());
+        Assert.Equal(expected: CappedList.MAXIMUM_ENTRIES, actual: root.GetProperty("entries").GetArrayLength());
         string file = root.GetProperty("fullListFile").GetString() ?? string.Empty;
         string[] lines = await System.IO.File.ReadAllLinesAsync(path: file, cancellationToken: cancellationToken);
-        Assert.Equal(expected: StatusTool.MAXIMUM_ENTRIES + 5, actual: lines.Length);
+        Assert.Equal(expected: CappedList.MAXIMUM_ENTRIES + 5, actual: lines.Length);
     }
 
     [Fact]

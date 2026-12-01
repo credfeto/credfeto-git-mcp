@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Git;
@@ -14,8 +15,13 @@ namespace Credfeto.Git.Mcp.Tools;
 // client as fixed text; git's own error output goes to a file in the session folder, and only its path is returned
 public sealed class ToolContext
 {
+    public const string ORIGIN = "origin";
+    public const string NO_ORIGIN = "This repository has no origin remote";
+
     public static readonly TimeSpan LocalTimeout = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan NetworkTimeout = TimeSpan.FromMinutes(5);
+
+    private static readonly string[] Remotes = ["remote"];
 
     private readonly string? _git;
 
@@ -37,16 +43,23 @@ public sealed class ToolContext
             : new(git: this._git, repositoryRoot: this.RepositoryRoot);
     }
 
-    public async ValueTask<GitResult> RunAsync(
+    public ValueTask<GitResult> RunAsync(
         IReadOnlyList<string> arguments,
         TimeSpan timeout,
         CancellationToken cancellationToken
     )
     {
+        return GuardAsync(() =>
+            this.CreateGit().RunAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken)
+        );
+    }
+
+    // Reports a missing git or a timeout as a tool failure
+    private static async ValueTask<GitResult> GuardAsync(Func<ValueTask<GitResult>> run)
+    {
         try
         {
-            return await this.CreateGit()
-                .RunAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken);
+            return await run();
         }
         catch (Exception exception) when (exception is GitUnavailableException or GitTimeoutException)
         {
@@ -71,6 +84,33 @@ public sealed class ToolContext
         return result.Succeeded
             ? result.Output
             : throw await this.FailureAsync(operation: operation, result: result, cancellationToken: cancellationToken);
+    }
+
+    // git's output, null when git exits 1 (for the commands where that is an answer, such as a key or ref that is not
+    // there), or a ToolFailedException for any other failure
+    public async ValueTask<string?> RunOrNoneAsync(
+        string operation,
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        GitResult result = await this.RunAsync(
+            arguments: arguments,
+            timeout: timeout,
+            cancellationToken: cancellationToken
+        );
+
+        return result.ExitCode switch
+        {
+            0 => result.Output,
+            1 => null,
+            _ => throw await this.FailureAsync(
+                operation: operation,
+                result: result,
+                cancellationToken: cancellationToken
+            ),
+        };
     }
 
     // Streams git's output to a file in the session folder and returns the file's path
@@ -108,25 +148,36 @@ public sealed class ToolContext
         }
     }
 
-    private async ValueTask<GitResult> RunToFileAsync(
+    private ValueTask<GitResult> RunToFileAsync(
         IReadOnlyList<string> arguments,
         string outputFile,
         CancellationToken cancellationToken
     )
     {
-        try
-        {
-            return await this.CreateGit()
+        return GuardAsync(() =>
+            this.CreateGit()
                 .RunToFileAsync(
                     arguments: arguments,
                     outputFile: outputFile,
                     timeout: LocalTimeout,
                     cancellationToken: cancellationToken
-                );
-        }
-        catch (Exception exception) when (exception is GitUnavailableException or GitTimeoutException)
+                )
+        );
+    }
+
+    // The tools that talk to a remote only ever use origin, so a repository without one is refused up front
+    public async ValueTask RequireOriginAsync(CancellationToken cancellationToken)
+    {
+        string remotes = await this.RunCheckedAsync(
+            operation: "remote",
+            arguments: Remotes,
+            timeout: LocalTimeout,
+            cancellationToken: cancellationToken
+        );
+
+        if (!remotes.Split('\n').Contains(value: ORIGIN, comparer: StringComparer.Ordinal))
         {
-            throw new ToolFailedException(message: exception.Message, innerException: exception);
+            throw new ToolFailedException(NO_ORIGIN);
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -11,7 +10,6 @@ namespace Credfeto.Git.Mcp.Tools;
 
 public sealed class StatusTool : GitTool
 {
-    public const int MAXIMUM_ENTRIES = 200;
     public const string FULL_LIST_FILE = "status.txt";
 
     private static readonly string[] Arguments =
@@ -51,7 +49,7 @@ public sealed class StatusTool : GitTool
         );
 
         StatusReport report = StatusParser.Parse(output);
-        bool truncated = report.Entries.Count > MAXIMUM_ENTRIES;
+        bool truncated = CappedList.IsTruncated(report.Entries);
         string? fullListFile = truncated
             ? await this._context.Output.WriteTextAsync(
                 fileName: FULL_LIST_FILE,
@@ -69,7 +67,7 @@ public sealed class StatusTool : GitTool
             Behind: report.Behind,
             Clean: report.Entries.Count == 0,
             EntryCount: report.Entries.Count,
-            Entries: [.. report.Entries.Take(MAXIMUM_ENTRIES)],
+            Entries: CappedList.Inline(report.Entries),
             Truncated: truncated,
             FullListFile: fullListFile
         );
