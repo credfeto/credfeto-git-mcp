@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace Credfeto.Git.Mcp.Tests.Helpers;
@@ -23,5 +24,21 @@ internal static class Arguments
         }
 
         return arguments;
+    }
+
+    // A paths list, each escaped exactly as a client would send it, followed by any further JSON properties such as
+    // ,"cached":true
+    public static Dictionary<string, JsonElement> WithPaths(IReadOnlyList<string> paths, string more = "")
+    {
+        return Parse(
+            "{\"paths\":["
+                + string.Join(
+                    separator: ',',
+                    values: paths.Select(static path => "\"" + JsonEncodedText.Encode(path) + "\"")
+                )
+                + "]"
+                + more
+                + "}"
+        );
     }
 }

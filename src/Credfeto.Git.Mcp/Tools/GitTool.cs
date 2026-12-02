@@ -33,8 +33,8 @@ public abstract class GitTool : McpServerTool
             {
                 Title = title,
                 ReadOnlyHint = hints.ReadOnly,
-                DestructiveHint = false,
-                IdempotentHint = true,
+                DestructiveHint = hints.Destructive,
+                IdempotentHint = hints.Idempotent,
                 OpenWorldHint = hints.OpenWorld,
             },
         };

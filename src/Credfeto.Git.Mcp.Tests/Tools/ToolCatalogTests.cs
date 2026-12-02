@@ -1,9 +1,11 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using Credfeto.Git.Mcp.Output;
 using Credfeto.Git.Mcp.Tests.Helpers;
 using Credfeto.Git.Mcp.Tools;
 using FunFair.Test.Common;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
 
@@ -93,6 +95,34 @@ public sealed class ToolCatalogTests : TestBase
         Assert.Equal(expected: "string", actual: paths.GetProperty("items").GetProperty("type").GetString());
         Assert.Equal(expected: 1, actual: paths.GetProperty("minItems").GetInt32());
         Assert.Equal(expected: DiffTool.MAXIMUM_PATHS, actual: paths.GetProperty("maxItems").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("status", true, false, true)]
+    [InlineData("add", false, false, true)]
+    [InlineData("restore", false, true, true)]
+    [InlineData("rm", false, true, false)]
+    [InlineData("mv", false, false, false)]
+    [InlineData("apply", false, true, false)]
+    public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
+    {
+        using TemporaryDirectory directory = new();
+        ToolContext context = new(
+            repositoryRoot: directory.Path,
+            git: null,
+            output: new OutputFolder(directory.Combine("output"))
+        );
+
+        McpServerTool tool = Assert.Single(ToolCatalog.Create(context), candidate =>
+            StringComparer.Ordinal.Equals(x: candidate.ProtocolTool.Name, y: name)
+        );
+        ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
+
+        Assert.NotNull(annotations);
+        Assert.Equal(expected: readOnly, actual: annotations.ReadOnlyHint);
+        Assert.Equal(expected: destructive, actual: annotations.DestructiveHint);
+        Assert.Equal(expected: idempotent, actual: annotations.IdempotentHint);
+        Assert.False(annotations.OpenWorldHint);
     }
 
     [Fact]

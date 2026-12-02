@@ -17,6 +17,10 @@
       <ToolPackageRuntimeIdentifiersToPack Include="$(ToolPackageRuntimeIdentifiers)" />
     </ItemGroup>
   </Target>
+  <!-- A pack with NoBuild passes NoBuild=true on to each RID's inner pack, whose publish then expects that RID's build output; a RID that no earlier step built (such as 'any') is built here first instead of failing with MSB3030 -->
+  <Target Name="_BuildToolRidMissingFromNoBuildPack" BeforeTargets="SetPackToolProperties" Condition="'$(NoBuild)' == 'true' AND '$(RuntimeIdentifier)' != '' AND '$(CreateRidSpecificToolPackages)' == 'true' AND !Exists('$(ProjectDir)$(IntermediateOutputPath)$(TargetFileName)')">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="NoBuild=false;RuntimeIdentifier=$(RuntimeIdentifier)" />
+  </Target>
   <!-- The pointer package names every RID in ToolPackageRuntimeIdentifiers; installs fail on any RID whose package was not built alongside it -->
   <Target Name="_VerifyToolRidPackagesBuilt" AfterTargets="Pack" Condition="'$(RuntimeIdentifier)' == '' AND '$(CreateRidSpecificToolPackages)' == 'true'">
     <PropertyGroup>

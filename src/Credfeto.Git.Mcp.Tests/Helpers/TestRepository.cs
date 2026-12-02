@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -155,11 +157,55 @@ public sealed class TestRepository : IDisposable
             );
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            await WaitUntilExecutableAsync(script: script, cancellationToken: cancellationToken);
+        }
+
         return new(
             repositoryRoot: this.Root,
             git: script,
             output: new OutputFolder(this._directory.Combine(name + "-output"))
         );
+    }
+
+    // A script just written can be refused with "text file busy" while a process forked by a parallel test still holds
+    // its write handle, so run it until it starts
+    private static async ValueTask WaitUntilExecutableAsync(string script, CancellationToken cancellationToken)
+    {
+        const int attempts = 50;
+
+        for (int attempt = 1; attempt < attempts; ++attempt)
+        {
+            try
+            {
+                await RunVersionAsync(script: script, cancellationToken: cancellationToken);
+
+                return;
+            }
+            catch (Win32Exception)
+            {
+                await Task.Delay(delay: TimeSpan.FromMilliseconds(100), cancellationToken: cancellationToken);
+            }
+        }
+
+        await RunVersionAsync(script: script, cancellationToken: cancellationToken);
+    }
+
+    private static async ValueTask RunVersionAsync(string script, CancellationToken cancellationToken)
+    {
+        using Process process = new()
+        {
+            StartInfo = new(script)
+            {
+                ArgumentList = { "--version" },
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+            },
+        };
+        process.Start();
+        await process.StandardOutput.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
     }
 
     // A second clone of origin, to change origin behind this repository's back
