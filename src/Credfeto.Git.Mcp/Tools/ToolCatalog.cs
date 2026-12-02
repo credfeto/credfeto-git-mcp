@@ -24,6 +24,11 @@ public static class ToolCatalog
             new OriginTool(context),
             new LsRemoteTool(context),
             new LsTreeTool(context),
+            new AddTool(context),
+            new RestoreTool(context),
+            new RmTool(context),
+            new MvTool(context),
+            new ApplyTool(context),
         ]);
     }
 

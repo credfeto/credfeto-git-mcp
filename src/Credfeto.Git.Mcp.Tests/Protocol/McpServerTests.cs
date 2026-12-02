@@ -45,6 +45,8 @@ public sealed class McpServerTests : TestBase
         Assert.Equal(
             expected:
             [
+                "add",
+                "apply",
                 "branches",
                 "compare",
                 "diff",
@@ -54,8 +56,11 @@ public sealed class McpServerTests : TestBase
                 "ls_files",
                 "ls_remote",
                 "ls_tree",
+                "mv",
                 "origin",
+                "restore",
                 "rev_parse",
+                "rm",
                 "show_commit",
                 "show_file",
                 "status",
