@@ -23,4 +23,4 @@ excluded
 
 ---
 
-Captured at commit `7acca507caf3975a1fb9e6d861f66074e4a41b27` on 2026-12-02.
+Captured at commit `b2f6e02f06d5e543a1df91cae21bd51674c0bf63` on 2026-12-02.
