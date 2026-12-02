@@ -54,6 +54,15 @@ public sealed class StatusParserTests : TestBase
         Assert.Equal(expected: MixedEntries, actual: report.Entries);
     }
 
+    [Fact]
+    public void IgnoredPathsAreKeptApartFromTheEntries()
+    {
+        StatusReport report = StatusParser.Parse(MixedStatus() + "! build/\0");
+
+        Assert.Equal(expected: ["ignored.txt", "build/"], actual: report.Ignored);
+        Assert.Equal(expected: MixedEntries.Length, actual: report.Entries.Count);
+    }
+
     private static readonly StatusEntry[] MixedEntries =
     [
         new(Kind: StatusParser.RENAMED, Index: "R", WorkTree: ".", Path: "new.txt", OriginalPath: "old.txt"),

@@ -110,6 +110,35 @@ public sealed class ToolArguments
             );
     }
 
+    // The strings given, each still to be validated by the tool, or null when the parameter was left out
+    public IReadOnlyList<string>? GetTextList(SchemaProperty property)
+    {
+        if (!this._values.TryGetValue(key: property.Name, value: out JsonElement value))
+        {
+            return null;
+        }
+
+        if (
+            value.ValueKind != JsonValueKind.Array
+            || value.GetArrayLength() < property.Minimum
+            || value.GetArrayLength() > property.Maximum
+            || value.EnumerateArray().Any(static item => item.ValueKind != JsonValueKind.String)
+        )
+        {
+            throw new ToolArgumentException(
+                "Invalid value for "
+                    + property.Name
+                    + "; expected a list of "
+                    + property.Minimum.ToString(CultureInfo.InvariantCulture)
+                    + " to "
+                    + property.Maximum.ToString(CultureInfo.InvariantCulture)
+                    + " strings"
+            );
+        }
+
+        return [.. value.EnumerateArray().Select(static item => item.GetString() ?? string.Empty)];
+    }
+
     private string? GetString(string name)
     {
         if (!this._values.TryGetValue(key: name, value: out JsonElement value))

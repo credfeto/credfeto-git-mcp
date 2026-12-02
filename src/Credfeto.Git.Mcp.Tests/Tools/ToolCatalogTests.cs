@@ -68,11 +68,31 @@ public sealed class ToolCatalogTests : TestBase
                 .EnumerateArray()
                 .Select(static value => value.GetString()),
         ];
-        Assert.Equal(expected: ["main", "staged", "unstaged"], actual: values);
+        Assert.Equal(expected: ["main", "staged", "unstaged", "head", "ref"], actual: values);
         Assert.Equal(
             expected: "base",
             actual: Assert.Single(schema.GetProperty("required").EnumerateArray()).GetString()
         );
+    }
+
+    [Fact]
+    public void TheDiffPathsAreABoundedListOfStrings()
+    {
+        using TemporaryDirectory directory = new();
+        ToolContext context = new(
+            repositoryRoot: directory.Path,
+            git: null,
+            output: new OutputFolder(directory.Combine("output"))
+        );
+
+        JsonElement paths = new DiffTool(context)
+            .ProtocolTool.InputSchema.GetProperty("properties")
+            .GetProperty("paths");
+
+        Assert.Equal(expected: "array", actual: paths.GetProperty("type").GetString());
+        Assert.Equal(expected: "string", actual: paths.GetProperty("items").GetProperty("type").GetString());
+        Assert.Equal(expected: 1, actual: paths.GetProperty("minItems").GetInt32());
+        Assert.Equal(expected: DiffTool.MAXIMUM_PATHS, actual: paths.GetProperty("maxItems").GetInt32());
     }
 
     [Fact]

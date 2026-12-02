@@ -70,6 +70,10 @@ public static class ToolSchema
         {
             writer.WriteBoolean(propertyName: "default", value: property.DefaultBoolean);
         }
+        else if (property.StringList)
+        {
+            WriteStringList(writer: writer, property: property);
+        }
         else
         {
             WriteChoice(writer: writer, property: property);
@@ -85,7 +89,21 @@ public static class ToolSchema
             return "integer";
         }
 
+        if (property.StringList)
+        {
+            return "array";
+        }
+
         return property.Boolean ? "boolean" : "string";
+    }
+
+    private static void WriteStringList(Utf8JsonWriter writer, SchemaProperty property)
+    {
+        writer.WriteStartObject("items");
+        writer.WriteString(propertyName: "type", value: "string");
+        writer.WriteEndObject();
+        writer.WriteNumber(propertyName: "minItems", value: property.Minimum);
+        writer.WriteNumber(propertyName: "maxItems", value: property.Maximum);
     }
 
     private static void WriteWholeNumber(Utf8JsonWriter writer, SchemaProperty property)

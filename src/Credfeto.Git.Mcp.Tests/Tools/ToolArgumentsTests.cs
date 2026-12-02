@@ -14,6 +14,13 @@ public sealed class ToolArgumentsTests : TestBase
         DefaultBoolean = true,
     };
 
+    private static readonly SchemaProperty Names = new(Name: "names", Description: "Some names", Required: false)
+    {
+        StringList = true,
+        Minimum = 1,
+        Maximum = 2,
+    };
+
     [Theory]
     [InlineData("{}", true)]
     [InlineData("""{"flag":null}""", true)]
@@ -36,5 +43,39 @@ public sealed class ToolArgumentsTests : TestBase
         ToolArgumentException exception = Assert.Throws<ToolArgumentException>(() => arguments.GetBoolean(Flag));
 
         Assert.Equal(expected: "Invalid value for flag; expected true or false", actual: exception.Message);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"names":null}""")]
+    public static void AnAbsentListIsNull(string json)
+    {
+        ToolArguments arguments = new(arguments: Arguments.Parse(json), schema: [Names]);
+
+        Assert.Null(arguments.GetTextList(Names));
+    }
+
+    [Fact]
+    public static void AListOfStringsIsRead()
+    {
+        ToolArguments arguments = new(arguments: Arguments.Parse("""{"names":["a","b"]}"""), schema: [Names]);
+
+        Assert.Equal(expected: ["a", "b"], actual: arguments.GetTextList(Names));
+    }
+
+    [Theory]
+    [InlineData("""{"names":[]}""")]
+    [InlineData("""{"names":["a","b","c"]}""")]
+    [InlineData("""{"names":"a"}""")]
+    [InlineData("""{"names":[1]}""")]
+    [InlineData("""{"names":["a",null]}""")]
+    [InlineData("""{"names":["a",["b"]]}""")]
+    public static void AListOfTheWrongShapeIsRefused(string json)
+    {
+        ToolArguments arguments = new(arguments: Arguments.Parse(json), schema: [Names]);
+
+        ToolArgumentException exception = Assert.Throws<ToolArgumentException>(() => arguments.GetTextList(Names));
+
+        Assert.Equal(expected: "Invalid value for names; expected a list of 1 to 2 strings", actual: exception.Message);
     }
 }

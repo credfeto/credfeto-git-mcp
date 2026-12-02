@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -11,6 +12,7 @@ namespace Credfeto.Git.Mcp.Tools;
 public sealed class StatusTool : GitTool
 {
     public const string FULL_LIST_FILE = "status.txt";
+    public const string IGNORED_LIST_FILE = "status-ignored.txt";
 
     private static readonly string[] Arguments =
     [
@@ -19,8 +21,22 @@ public sealed class StatusTool : GitTool
         "--branch",
         "-z",
         "--untracked-files=normal",
-        "--ignored=no",
     ];
+
+    // traditional lists an ignored folder once rather than every file in it
+    private static readonly string[] WithoutIgnored = ["--ignored=no"];
+    private static readonly string[] WithIgnored = ["--ignored=traditional"];
+
+    private static readonly string[] GitDirectory = ["rev-parse", "--absolute-git-dir"];
+
+    private static readonly SchemaProperty IncludeIgnored = new(
+        Name: "include_ignored",
+        Description: "Also list the files and folders git ignores (at most 200; when there are more, the full list is written to a file whose path is returned)",
+        Required: false
+    )
+    {
+        Boolean = true,
+    };
 
     private readonly ToolContext _context;
 
@@ -28,8 +44,8 @@ public sealed class StatusTool : GitTool
         : base(
             name: ToolNames.STATUS,
             title: "Git status",
-            description: "The working tree status of the repository: the current branch (null when HEAD is detached), its upstream with how many commits it is ahead and behind, and every changed, renamed, copied, unmerged and untracked entry with its index and work tree state. Lists at most 200 entries; when there are more, the full list is written to a file whose path is returned",
-            schema: [],
+            description: "The working tree status of the repository: the current branch (null when HEAD is detached), its upstream with how many commits it is ahead and behind, every changed, renamed, copied, unmerged and untracked entry with its index and work tree state, and the rebase (with its step and onto) or merge in progress, if any. Lists at most 200 entries; when there are more, the full list is written to a file whose path is returned. include_ignored also lists the ignored files",
+            schema: [IncludeIgnored],
             hints: ToolHints.LocalReadOnly
         )
     {
@@ -41,9 +57,11 @@ public sealed class StatusTool : GitTool
         CancellationToken cancellationToken
     )
     {
+        bool includeIgnored = arguments.GetBoolean(IncludeIgnored);
+
         string output = await this._context.RunCheckedAsync(
             operation: ToolNames.STATUS,
-            arguments: Arguments,
+            arguments: [.. Arguments, .. includeIgnored ? WithIgnored : WithoutIgnored],
             timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
         );
@@ -69,10 +87,60 @@ public sealed class StatusTool : GitTool
             EntryCount: report.Entries.Count,
             Entries: CappedList.Inline(report.Entries),
             Truncated: truncated,
-            FullListFile: fullListFile
+            FullListFile: fullListFile,
+            IgnoredCount: null,
+            Ignored: null,
+            IgnoredTruncated: null,
+            IgnoredListFile: null,
+            InProgress: await this.InProgressAsync(cancellationToken)
         );
 
+        if (includeIgnored)
+        {
+            response = await this.WithIgnoredAsync(
+                response: response,
+                ignored: report.Ignored,
+                cancellationToken: cancellationToken
+            );
+        }
+
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.StatusResponse);
+    }
+
+    private async ValueTask<StatusResponse> WithIgnoredAsync(
+        StatusResponse response,
+        IReadOnlyList<string> ignored,
+        CancellationToken cancellationToken
+    )
+    {
+        return response with
+        {
+            IgnoredCount = ignored.Count,
+            Ignored = CappedList.Inline(ignored),
+            IgnoredTruncated = CappedList.IsTruncated(ignored),
+            IgnoredListFile = await CappedList.WriteFullListAsync(
+                context: this._context,
+                entries: ignored,
+                fileName: IGNORED_LIST_FILE,
+                line: static path => path,
+                cancellationToken: cancellationToken
+            ),
+        };
+    }
+
+    private async ValueTask<StatusOperation?> InProgressAsync(CancellationToken cancellationToken)
+    {
+        string gitDirectory = await this._context.RunCheckedAsync(
+            operation: ToolNames.STATUS,
+            arguments: GitDirectory,
+            timeout: ToolContext.LocalTimeout,
+            cancellationToken: cancellationToken
+        );
+
+        return await OperationReader.ReadAsync(
+            gitDirectory: gitDirectory.TrimEnd('\n', '\r'),
+            cancellationToken: cancellationToken
+        );
     }
 
     // One "<index><worktree> <path>" line an entry, with " (from <original>)" for a rename or copy

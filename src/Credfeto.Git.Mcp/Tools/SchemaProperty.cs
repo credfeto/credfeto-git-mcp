@@ -3,8 +3,8 @@ using System.Diagnostics;
 
 namespace Credfeto.Git.Mcp.Tools;
 
-// One tool parameter: a string (from a fixed list when Values is set), a whole number from Minimum to Maximum, or a
-// boolean
+// One tool parameter: a string (from a fixed list when Values is set), a whole number from Minimum to Maximum, a
+// boolean, or a list of Minimum to Maximum strings
 [DebuggerDisplay("Name={Name}, Required={Required}")]
 public sealed record SchemaProperty(string Name, string Description, bool Required)
 {
@@ -24,4 +24,6 @@ public sealed record SchemaProperty(string Name, string Description, bool Requir
     public bool Boolean { get; init; }
 
     public bool DefaultBoolean { get; init; }
+
+    public bool StringList { get; init; }
 }

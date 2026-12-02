@@ -28,8 +28,17 @@ public static class StatusParser
     public static StatusReport Parse(string output)
     {
         string[] records = output.Split(separator: '\0', options: StringSplitOptions.RemoveEmptyEntries);
-        StatusReport report = new(Branch: null, Head: null, Upstream: null, Ahead: null, Behind: null, Entries: []);
+        StatusReport report = new(
+            Branch: null,
+            Head: null,
+            Upstream: null,
+            Ahead: null,
+            Behind: null,
+            Entries: [],
+            Ignored: []
+        );
         List<StatusEntry> entries = [];
+        List<string> ignored = [];
 
         int index = 0;
 
@@ -44,13 +53,14 @@ public static class StatusParser
             }
             else
             {
-                index = AddEntry(records: records, index: index, entries: entries);
+                index = AddEntry(records: records, index: index, entries: entries, ignored: ignored);
             }
         }
 
         return report with
         {
             Entries = entries,
+            Ignored = ignored,
         };
     }
 
@@ -118,7 +128,7 @@ public static class StatusParser
     }
 
     // Returns the index of the next record, which is two further on for a rename or copy
-    private static int AddEntry(string[] records, int index, List<StatusEntry> entries)
+    private static int AddEntry(string[] records, int index, List<StatusEntry> entries, List<string> ignored)
     {
         string record = records[index];
 
@@ -142,8 +152,12 @@ public static class StatusParser
                 entries.Add(new(Kind: UNTRACKED, Index: "?", WorkTree: "?", Path: record[2..], OriginalPath: null));
 
                 return index + 1;
+            case ['!', ' ', ..]:
+                ignored.Add(record[2..]);
+
+                return index + 1;
             default:
-                // Ignored files ('!') are not asked for, and anything newer git adds is skipped
+                // Anything newer git adds is skipped
                 return index + 1;
         }
     }
