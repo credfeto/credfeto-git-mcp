@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - show_file, show_commit, rev_parse, compare, branches, ls_files, identity, origin, ls_remote, ls_tree
 - status, diff and log: path, ref, context, not_in_main, signatures and include_ignored options
 - Staging tools add, restore, rm, mv and apply with validated paths
+- Added `commit` and `amend_message` tools that always run hooks and sign with the configured identity
 ### Fixed
 ### Changed
 ### Deprecated
