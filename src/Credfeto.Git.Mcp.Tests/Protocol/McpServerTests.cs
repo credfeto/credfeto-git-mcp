@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipelines;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Configuration;
 using Credfeto.Git.Mcp.Server;
 using Credfeto.Git.Mcp.Tests.Helpers;
+using Credfeto.Git.Mcp.Tools;
 using FunFair.Test.Common;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
@@ -46,8 +48,10 @@ public sealed class McpServerTests : TestBase
             expected:
             [
                 "add",
+                "amend_message",
                 "apply",
                 "branches",
+                "commit",
                 "compare",
                 "diff",
                 "fetch",
@@ -70,8 +74,104 @@ public sealed class McpServerTests : TestBase
         Assert.Equal(expected: [.. names.Order(System.StringComparer.OrdinalIgnoreCase)], actual: names);
     }
 
+    [Fact]
+    public async Task ACommitWithAProgressTokenSendsProgressAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await CommitRepository.CreateAsync(cancellationToken);
+        await CommitRepository.StageAsync(repository: repository, cancellationToken: cancellationToken);
+
+        IReadOnlyList<string> lines = await CallAsync(
+            repository: repository,
+            request: """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"commit","arguments":{"message":"subject\n"},"_meta":{"progressToken":"commit-1"}}}""",
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument progress = JsonDocument.Parse(
+            Assert.Single(lines, static line =>
+                line.Contains(value: "notifications/progress", comparisonType: StringComparison.Ordinal)
+            )
+        );
+        JsonElement parameters = progress.RootElement.GetProperty("params");
+        Assert.Equal(expected: "commit-1", actual: parameters.GetProperty("progressToken").GetString());
+        Assert.Equal(expected: 1, actual: parameters.GetProperty("progress").GetInt32());
+
+        using JsonDocument response = JsonDocument.Parse(lines[^1]);
+        Assert.False(
+            condition: response.RootElement.GetProperty("result").GetProperty("isError").GetBoolean(),
+            userMessage: lines[^1]
+        );
+    }
+
+    [Fact]
+    public async Task ACommitWithoutAProgressTokenIsRefusedAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await CommitRepository.CreateAsync(cancellationToken);
+        await CommitRepository.StageAsync(repository: repository, cancellationToken: cancellationToken);
+
+        IReadOnlyList<string> lines = await CallAsync(
+            repository: repository,
+            request: """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"commit","arguments":{"message":"subject\n"}}}""",
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument response = JsonDocument.Parse(lines[^1]);
+        JsonElement result = response.RootElement.GetProperty("result");
+        Assert.True(condition: result.GetProperty("isError").GetBoolean(), userMessage: lines[^1]);
+        Assert.Equal(
+            expected: HookedCommitTool.PROGRESS_TOKEN_REQUIRED,
+            actual: result.GetProperty("content")[0].GetProperty("text").GetString()
+        );
+    }
+
+    private static async ValueTask<IReadOnlyList<string>> CallAsync(
+        TestRepository repository,
+        string request,
+        CancellationToken cancellationToken
+    )
+    {
+        GitMcpEnvironment environment = new(
+            RepositoryRoot: repository.Root,
+            RepositoryRootSource: RepositoryRootSource.VARIABLE,
+            OutputDirectory: repository.OutputDirectory
+        );
+        McpServerOptions options = Program.CreateOptions(
+            environment: environment,
+            git: await TestGit.HermeticExecutableAsync(cancellationToken),
+            output: new(environment.OutputDirectory)
+        );
+
+        return await ExchangeAsync(options: options, request: request, cancellationToken: cancellationToken);
+    }
+
     private static async ValueTask<IReadOnlyList<string>> ListToolsAsync(
         McpServerOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        IReadOnlyList<string> lines = await ExchangeAsync(
+            options: options,
+            request: LIST_TOOLS,
+            cancellationToken: cancellationToken
+        );
+        using JsonDocument listed = JsonDocument.Parse(lines[^1]);
+
+        return
+        [
+            .. listed
+                .RootElement.GetProperty("result")
+                .GetProperty("tools")
+                .EnumerateArray()
+                .Select(static tool => tool.GetProperty("name").GetString() ?? string.Empty),
+        ];
+    }
+
+    // Every line the server sends after the initialisation, up to and including the answer to the request, whose id
+    // must be 2
+    private static async ValueTask<IReadOnlyList<string>> ExchangeAsync(
+        McpServerOptions options,
+        string request,
         CancellationToken cancellationToken
     )
     {
@@ -88,6 +188,7 @@ public sealed class McpServerTests : TestBase
         Task<IReadOnlyList<string>> client = ClientAsync(
             clientToServer: clientToServer,
             serverToClient: serverToClient,
+            request: request,
             cancellationToken: cancellationToken
         );
         await GitMcpServer.RunAsync(options: options, transport: transport, cancellationToken: cancellationToken);
@@ -98,6 +199,7 @@ public sealed class McpServerTests : TestBase
     private static async Task<IReadOnlyList<string>> ClientAsync(
         Pipe clientToServer,
         Pipe serverToClient,
+        string request,
         CancellationToken cancellationToken
     )
     {
@@ -107,27 +209,11 @@ public sealed class McpServerTests : TestBase
         try
         {
             await SendAsync(toServer: toServer, message: INITIALIZE, cancellationToken: cancellationToken);
-            using JsonDocument initialized = await ReceiveAsync(
-                fromServer: fromServer,
-                id: 1,
-                cancellationToken: cancellationToken
-            );
+            _ = await ReceiveAsync(fromServer: fromServer, id: 1, cancellationToken: cancellationToken);
             await SendAsync(toServer: toServer, message: INITIALIZED, cancellationToken: cancellationToken);
-            await SendAsync(toServer: toServer, message: LIST_TOOLS, cancellationToken: cancellationToken);
-            using JsonDocument listed = await ReceiveAsync(
-                fromServer: fromServer,
-                id: 2,
-                cancellationToken: cancellationToken
-            );
+            await SendAsync(toServer: toServer, message: request, cancellationToken: cancellationToken);
 
-            return
-            [
-                .. listed
-                    .RootElement.GetProperty("result")
-                    .GetProperty("tools")
-                    .EnumerateArray()
-                    .Select(static tool => tool.GetProperty("name").GetString() ?? string.Empty),
-            ];
+            return await ReceiveAsync(fromServer: fromServer, id: 2, cancellationToken: cancellationToken);
         }
         finally
         {
@@ -142,17 +228,22 @@ public sealed class McpServerTests : TestBase
         await toServer.FlushAsync(cancellationToken);
     }
 
-    private static async ValueTask<JsonDocument> ReceiveAsync(
+    // The lines read up to and including the answer with the given id
+    private static async ValueTask<IReadOnlyList<string>> ReceiveAsync(
         StreamReader fromServer,
         int id,
         CancellationToken cancellationToken
     )
     {
+        List<string> lines = [];
+
         while (true)
         {
             string line = await fromServer.ReadLineAsync(cancellationToken)
                 ?? throw new EndOfStreamException("The server closed its output");
-            JsonDocument document = JsonDocument.Parse(line);
+            lines.Add(line);
+
+            using JsonDocument document = JsonDocument.Parse(line);
 
             if (
                 document.RootElement.TryGetProperty(propertyName: "id", value: out JsonElement responseId)
@@ -160,10 +251,8 @@ public sealed class McpServerTests : TestBase
                 && responseId.GetInt32() == id
             )
             {
-                return document;
+                return lines;
             }
-
-            document.Dispose();
         }
     }
 }

@@ -3,8 +3,10 @@ namespace Credfeto.Git.Mcp.Tools;
 public static class ToolNames
 {
     public const string ADD = "add";
+    public const string AMEND_MESSAGE = "amend_message";
     public const string APPLY = "apply";
     public const string BRANCHES = "branches";
+    public const string COMMIT = "commit";
     public const string COMPARE = "compare";
     public const string DIFF = "diff";
     public const string FETCH = "fetch";
