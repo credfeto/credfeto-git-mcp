@@ -104,6 +104,8 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("rm", false, true, false)]
     [InlineData("mv", false, false, false)]
     [InlineData("apply", false, true, false)]
+    [InlineData("commit", false, false, false)]
+    [InlineData("amend_message", false, false, false)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();
