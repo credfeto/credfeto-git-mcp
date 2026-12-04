@@ -62,6 +62,7 @@ public sealed class McpServerTests : TestBase
                 "ls_tree",
                 "mv",
                 "origin",
+                "push",
                 "restore",
                 "rev_parse",
                 "rm",

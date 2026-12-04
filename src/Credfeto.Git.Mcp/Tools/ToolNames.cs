@@ -17,6 +17,7 @@ public static class ToolNames
     public const string LS_TREE = "ls_tree";
     public const string MV = "mv";
     public const string ORIGIN = "origin";
+    public const string PUSH = "push";
     public const string RESTORE = "restore";
     public const string REV_PARSE = "rev_parse";
     public const string RM = "rm";

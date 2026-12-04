@@ -127,6 +127,29 @@ public sealed class ToolCatalogTests : TestBase
         Assert.False(annotations.OpenWorldHint);
     }
 
+    // Push is the one tool that changes something outside the repository, and with the lease it can replace commits
+    [Fact]
+    public void ThePushHintsSayItChangesOriginAndCanReplaceCommits()
+    {
+        using TemporaryDirectory directory = new();
+        ToolContext context = new(
+            repositoryRoot: directory.Path,
+            git: null,
+            output: new OutputFolder(directory.Combine("output"))
+        );
+
+        McpServerTool tool = Assert.Single(ToolCatalog.Create(context), static candidate =>
+            StringComparer.Ordinal.Equals(x: candidate.ProtocolTool.Name, y: ToolNames.PUSH)
+        );
+        ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
+
+        Assert.NotNull(annotations);
+        Assert.False(annotations.ReadOnlyHint);
+        Assert.True(annotations.OpenWorldHint);
+        Assert.True(annotations.DestructiveHint);
+        Assert.True(annotations.IdempotentHint);
+    }
+
     [Fact]
     public void TheLogCountIsBounded()
     {
