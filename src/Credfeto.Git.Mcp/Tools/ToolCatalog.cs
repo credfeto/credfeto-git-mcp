@@ -9,6 +9,7 @@ public static class ToolCatalog
 {
     public static IReadOnlyList<McpServerTool> Create(ToolContext context)
     {
+        // Sort order: the order the tools were added, newest last (Sort puts them in name order)
         return Sort([
             new StatusTool(context),
             new DiffTool(context),
@@ -31,6 +32,7 @@ public static class ToolCatalog
             new ApplyTool(context),
             new CommitTool(context),
             new AmendMessageTool(context),
+            new PushTool(context),
         ]);
     }
 

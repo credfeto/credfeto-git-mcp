@@ -2,9 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Git;
-using Credfeto.Git.Mcp.Status;
 using Credfeto.Git.Mcp.Tools.Exceptions;
-using Credfeto.Git.Mcp.Validation;
 
 namespace Credfeto.Git.Mcp.Tools;
 
@@ -39,9 +37,7 @@ public static class CommitPreconditions
     // In the order the identity tool reports them
     private static readonly string[] IdentityKeys = ["user.name", "user.email", "user.signingkey"];
 
-    private static readonly string[] SymbolicHead = ["symbolic-ref", "--quiet", "HEAD"];
     private static readonly string[] Unmerged = ["ls-files", "--unmerged", "-z"];
-    private static readonly string[] GitDirectory = ["rev-parse", "--absolute-git-dir"];
     private static readonly string[] StagedQuiet = ["diff", "--cached", "--quiet"];
     private static readonly string[] HeadExists = ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"];
 
@@ -120,19 +116,12 @@ public static class CommitPreconditions
             throw new ToolFailedException(UNMERGED);
         }
 
-        string gitDirectory = await context.RunCheckedAsync(
-            operation: ToolNames.COMMIT,
-            arguments: GitDirectory,
-            timeout: ToolContext.LocalTimeout,
-            cancellationToken: cancellationToken
-        );
-
         if (
-            await OperationReader.ReadAsync(
-                gitDirectory: gitDirectory.TrimEnd('\n', '\r'),
+            await RepositoryState.IsOperationInProgressAsync(
+                context: context,
+                operation: ToolNames.COMMIT,
                 cancellationToken: cancellationToken
             )
-            is not null
         )
         {
             throw new ToolFailedException(OPERATION_IN_PROGRESS);
@@ -159,21 +148,13 @@ public static class CommitPreconditions
 
     private static async ValueTask CheckBranchAsync(ToolContext context, CancellationToken cancellationToken)
     {
-        string? head = await context.RunOrNoneAsync(
+        string branch = await RepositoryState.CurrentBranchAsync(
+            context: context,
             operation: ToolNames.COMMIT,
-            arguments: SymbolicHead,
-            timeout: ToolContext.LocalTimeout,
             cancellationToken: cancellationToken
-        );
+        ) ?? throw new ToolFailedException(DETACHED);
 
-        string fullRef = head?.TrimEnd('\n', '\r') ?? string.Empty;
-
-        if (!fullRef.StartsWith(value: GitRefName.HEADS, comparisonType: StringComparison.Ordinal))
-        {
-            throw new ToolFailedException(DETACHED);
-        }
-
-        if (IsProtectedBranch(fullRef[GitRefName.HEADS.Length..]))
+        if (IsProtectedBranch(branch))
         {
             throw new ToolFailedException(PROTECTED_BRANCH);
         }
