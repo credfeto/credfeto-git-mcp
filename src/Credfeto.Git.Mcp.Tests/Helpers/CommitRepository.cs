@@ -77,6 +77,22 @@ internal static class CommitRepository
         CancellationToken cancellationToken
     )
     {
+        return WriteHookAsync(
+            gitDirectory: GitPath(repository: repository, name: string.Empty),
+            name: name,
+            script: script,
+            cancellationToken: cancellationToken
+        );
+    }
+
+    // A hook in any git folder, such as a bare origin's
+    public static ValueTask WriteHookAsync(
+        string gitDirectory,
+        string name,
+        string script,
+        CancellationToken cancellationToken
+    )
+    {
         return RunAsync(
             file: "/bin/sh",
             arguments:
@@ -84,7 +100,7 @@ internal static class CommitRepository
                 "-c",
                 "mkdir -p \"$(dirname \"$1\")\" && cat > \"$1\" && chmod 700 \"$1\"",
                 "sh",
-                GitPath(repository: repository, name: Path.Combine(path1: "hooks", path2: name)),
+                Path.Combine(path1: gitDirectory, path2: "hooks", path3: name),
             ],
             input: "#!/bin/sh\n" + script,
             cancellationToken: cancellationToken

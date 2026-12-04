@@ -40,6 +40,7 @@ Clients register it under the server name `git`, so its tools appear as `mcp__gi
 | `ls_tree` | `ref`: ref (required); `path`: folder, default the root | The entries directly in a folder at a ref (not recursive), each with its path, mode and type (`blob`, `tree` or `commit` for a submodule). At most 200 listed; the full list goes to a file when there are more. |
 | `mv` | `from`: tracked file or folder (required); `to`: path (required) | Moves or renames a tracked file or folder and stages the move. `to` must not exist yet, not even as a dangling symlink, and its folder must. Returns each path whose state changed, with its state before and after. |
 | `origin` | none | The host, owner and repository name of the `origin` remote, read from its URL (ssh, https, scp-style or a local path, where host and owner are null). User info and the URL itself are never returned. |
+| `push` | `force_with_lease`: boolean, default false | Pushes the current branch to the branch of the same name on `origin`, setting it as the upstream when the branch has none. The repository's pre-push hook always runs, for up to 30 minutes. With `force_with_lease` a branch that is not a fast-forward of `origin`'s replaces it, but only when `origin`'s branch is still where it was last fetched. Refused on `main`, `master`, `develop`, `release/*` or `origin`'s default branch, on a detached `HEAD`, during a rebase or merge, and with `force_with_lease` when `origin` has no such branch as last fetched. Returns the branch's sha on `origin` before and after the push, whether the upstream was set, and the messages `origin` sent (at most 200 listed). git's whole output is written to a file; when the push is rejected, nothing is retried, and `pushed` is false with git's exit code. |
 | `restore` | `paths`: 1 to 200 files or folders (required); `staged`: boolean, default false; `worktree`: boolean, default false (at least one of them); `source`: ref | With `staged`, unstages the changes to the paths; with `worktree`, discards their unstaged changes, which cannot be got back. `source` restores them as they are at that ref instead of from `HEAD` (for `staged`) or the index (for `worktree`). Returns each path whose state changed (at most 200 listed; the full list goes to a file when there are more). |
 | `rev_parse` | `ref`: ref (required) | The full and short sha of the commit a ref points at. |
 | `rm` | `paths`: 1 to 200 tracked files or folders (required); `cached`: boolean, default false; `recursive`: boolean, default false | Removes tracked files from the index and the work tree, or with `cached` from the index only, keeping the files. A folder needs `recursive`. A file with changes that are not committed is refused. Returns each path whose state changed (at most 200 listed; the full list goes to a file when there are more). |
@@ -61,8 +62,8 @@ Every tool answers with JSON. Unknown parameters and values outside the schema a
 - git is found on `PATH` and started by absolute path, never through a shell, with `-C <root>`, stdin closed, and the
   repository-locating `GIT_*` variables (such as `GIT_DIR` and `GIT_WORK_TREE`) removed from its environment.
   `--` comes before any path, and diffs never run external diff or textconv programs.
-- The tools that change the repository never force anything and never take the repository root itself as a path (`add`
-  uses `all` for the whole work tree):
+- The tools that change the repository never force anything, apart from `push` with `force_with_lease`, and never take
+  the repository root itself as a path (`add` uses `all` for the whole work tree):
   - `add` never adds an ignored file;
   - `mv` never replaces an existing file, folder or symlink;
   - `rm` refuses a file with changes that are not committed;
@@ -72,7 +73,11 @@ Every tool answers with JSON. Unknown parameters and values outside the schema a
     all of the patch or none of it;
   - `commit` and `amend_message` never skip the hooks or signing, never commit on `main`, `master`, `develop` or
     `release/*`, and pass the message to git in a private file, never on the command line; `amend_message` never
-    changes a commit that has been pushed.
+    changes a commit that has been pushed;
+  - `push` only ever pushes the current branch to `origin`'s branch of the same name, with no tags and no submodules;
+    it never skips the pre-push hook, never pushes `main`, `master`, `develop`, `release/*` or `origin`'s default
+    branch, and forces only with a lease on `origin`'s branch as last fetched, never a plain force. It is marked
+    destructive, since a push with the lease can replace commits on `origin`.
 - Error messages are fixed text. When git itself fails, its error output is written to a file and only the file's path
   and git's exit code are returned.
 
@@ -81,7 +86,7 @@ Every tool answers with JSON. Unknown parameters and values outside the schema a
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `GIT_MCP_REPO_ROOT` | `/workspace/repo` when it exists, else the git root of the start directory | The repository to work on. Must be an absolute path when set; anything else is a startup error. Unset with neither fallback available is a startup error too. |
-| `GIT_MCP_OUTPUT_DIR` | `$XDG_STATE_HOME/credfeto-git-mcp/output`, else `~/.local/state/credfeto-git-mcp/output`, else a new private folder in `$TMPDIR` | Where large output (full diffs and commit patches, large file content, long status, branch, file, tree and staging change lists, git error output, commit hook output) is written, along with the patch `apply` is given and the message `commit` and `amend_message` are given, each removed once git has read it. Each server process writes into its own `session-<random>` folder (mode 0700, files 0600), and each result replaces the previous one of the same kind. Session folders older than two days are removed at startup. Must be an absolute path when set. |
+| `GIT_MCP_OUTPUT_DIR` | `$XDG_STATE_HOME/credfeto-git-mcp/output`, else `~/.local/state/credfeto-git-mcp/output`, else a new private folder in `$TMPDIR` | Where large output (full diffs and commit patches, large file content, long status, branch, file, tree and staging change lists, git error output, commit hook output, push output) is written, along with the patch `apply` is given and the message `commit` and `amend_message` are given, each removed once git has read it. Each server process writes into its own `session-<random>` folder (mode 0700, files 0600), and each result replaces the previous one of the same kind. Session folders older than two days are removed at startup. Must be an absolute path when set. |
 
 When serving, the server writes one line to stderr naming the repository root and where it came from; stdout carries
 only MCP traffic.
