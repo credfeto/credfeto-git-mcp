@@ -15,6 +15,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - status, diff and log: path, ref, context, not_in_main, signatures and include_ignored options
 - Staging tools add, restore, rm, mv and apply with validated paths
 - Added `commit` and `amend_message` tools that always run hooks and sign with the configured identity
+- Added `push` tool that pushes the current branch, force-pushing only with an explicit lease
 ### Fixed
 ### Changed
 ### Deprecated
