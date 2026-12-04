@@ -11,11 +11,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- show_file, show_commit, rev_parse, compare, branches, ls_files, identity, origin, ls_remote, ls_tree
-- status, diff and log: path, ref, context, not_in_main, signatures and include_ignored options
-- Staging tools add, restore, rm, mv and apply with validated paths
-- Added `commit` and `amend_message` tools that always run hooks and sign with the configured identity
-- Added `push` tool to push the current branch to origin, refusing protected or default branches
 ### Fixed
 ### Changed
 ### Deprecated
@@ -25,6 +20,14 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [0.0.4] - 2026-12-04
+### Added
+- show_file, show_commit, rev_parse, compare, branches, ls_files, identity, origin, ls_remote, ls_tree
+- status, diff and log: path, ref, context, not_in_main, signatures and include_ignored options
+- Staging tools add, restore, rm, mv and apply with validated paths
+- Added `commit` and `amend_message` tools that always run hooks and sign with the configured identity
+- Added `push` tool to push the current branch to origin, refusing protected or default branches
 
 ## [0.0.3] - 2026-11-24
 ### Added
