@@ -26,6 +26,12 @@ internal static class Arguments
         return arguments;
     }
 
+    // A commit message, escaped exactly as a client would send it
+    public static Dictionary<string, JsonElement> WithMessage(string message)
+    {
+        return Parse("{\"message\":\"" + JsonEncodedText.Encode(message) + "\"}");
+    }
+
     // A paths list, each escaped exactly as a client would send it, followed by any further JSON properties such as
     // ,"cached":true
     public static Dictionary<string, JsonElement> WithPaths(IReadOnlyList<string> paths, string more = "")

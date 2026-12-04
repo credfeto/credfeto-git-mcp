@@ -11,13 +11,27 @@ namespace Credfeto.Git.Mcp.Tests.Helpers;
 internal static class ToolCalls
 {
     // The JSON answer of a call that must succeed
-    public static async ValueTask<JsonDocument> SucceedAsync(
+    public static ValueTask<JsonDocument> SucceedAsync(
         GitTool tool,
         Dictionary<string, JsonElement> arguments,
         CancellationToken cancellationToken
     )
     {
-        CallToolResult result = await tool.CallAsync(arguments: arguments, cancellationToken: cancellationToken);
+        return SucceedAsync(tool: tool, arguments: arguments, progress: null, cancellationToken: cancellationToken);
+    }
+
+    public static async ValueTask<JsonDocument> SucceedAsync(
+        GitTool tool,
+        Dictionary<string, JsonElement> arguments,
+        IToolProgress? progress,
+        CancellationToken cancellationToken
+    )
+    {
+        CallToolResult result = await tool.CallAsync(
+            arguments: arguments,
+            progress: progress,
+            cancellationToken: cancellationToken
+        );
         string text = Text(result);
         Assert.False(condition: result.IsError ?? false, userMessage: text);
 
@@ -25,13 +39,27 @@ internal static class ToolCalls
     }
 
     // The error text of a call that must fail
-    public static async ValueTask<string> FailAsync(
+    public static ValueTask<string> FailAsync(
         GitTool tool,
         Dictionary<string, JsonElement> arguments,
         CancellationToken cancellationToken
     )
     {
-        CallToolResult result = await tool.CallAsync(arguments: arguments, cancellationToken: cancellationToken);
+        return FailAsync(tool: tool, arguments: arguments, progress: null, cancellationToken: cancellationToken);
+    }
+
+    public static async ValueTask<string> FailAsync(
+        GitTool tool,
+        Dictionary<string, JsonElement> arguments,
+        IToolProgress? progress,
+        CancellationToken cancellationToken
+    )
+    {
+        CallToolResult result = await tool.CallAsync(
+            arguments: arguments,
+            progress: progress,
+            cancellationToken: cancellationToken
+        );
         string text = Text(result);
         Assert.True(condition: result.IsError ?? false, userMessage: text);
 

@@ -51,18 +51,32 @@ public abstract class GitTool : McpServerTool
         CancellationToken cancellationToken = default
     )
     {
-        return this.CallAsync(arguments: request.Params.Arguments, cancellationToken: cancellationToken);
+        IToolProgress? progress = request.Params.ProgressToken is { } token
+            ? new McpToolProgress(server: request.Server, token: token)
+            : null;
+
+        return this.CallAsync(
+            arguments: request.Params.Arguments,
+            progress: progress,
+            cancellationToken: cancellationToken
+        );
     }
 
+    // progress is null when the client gave no progress token
     public async ValueTask<CallToolResult> CallAsync(
         IEnumerable<KeyValuePair<string, JsonElement>>? arguments,
+        IToolProgress? progress,
         CancellationToken cancellationToken
     )
     {
         try
         {
             ToolArguments parsed = new(arguments: arguments, schema: this.Schema);
-            string json = await this.ExecuteAsync(arguments: parsed, cancellationToken: cancellationToken);
+            string json = await this.ExecuteAsync(
+                arguments: parsed,
+                progress: progress,
+                cancellationToken: cancellationToken
+            );
 
             return Result(text: json, isError: false);
         }
@@ -78,6 +92,16 @@ public abstract class GitTool : McpServerTool
             // These messages are fixed text (at most naming a file the server wrote), never caller input or git output
             return Result(text: exception.Message, isError: true);
         }
+    }
+
+    // Only the tools that report progress need the reporter
+    protected virtual ValueTask<string> ExecuteAsync(
+        ToolArguments arguments,
+        IToolProgress? progress,
+        CancellationToken cancellationToken
+    )
+    {
+        return this.ExecuteAsync(arguments: arguments, cancellationToken: cancellationToken);
     }
 
     protected abstract ValueTask<string> ExecuteAsync(ToolArguments arguments, CancellationToken cancellationToken);

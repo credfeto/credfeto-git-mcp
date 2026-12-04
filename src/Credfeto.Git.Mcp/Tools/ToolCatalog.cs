@@ -29,6 +29,8 @@ public static class ToolCatalog
             new RmTool(context),
             new MvTool(context),
             new ApplyTool(context),
+            new CommitTool(context),
+            new AmendMessageTool(context),
         ]);
     }
 
