@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- switch, create_branch, switch_to_pr, fast_forward and delete_branch tools using git switch
 ### Fixed
 ### Changed
 ### Deprecated
