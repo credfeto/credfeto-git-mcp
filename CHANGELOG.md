@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- git runs with LC_ALL=C.UTF-8, so commit hooks such as ansible-lint get a UTF-8 locale
 ### Changed
 ### Deprecated
 ### Removed
