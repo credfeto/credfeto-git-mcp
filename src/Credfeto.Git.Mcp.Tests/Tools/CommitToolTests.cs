@@ -163,6 +163,35 @@ public sealed class CommitToolTests : TestBase
     }
 
     [Fact]
+    public async Task HooksRunWithAUtf8LocaleAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await CommitRepository.CreateAsync(cancellationToken);
+        await CommitRepository.StageAsync(repository: repository, cancellationToken: cancellationToken);
+
+        // The check ansible-lint makes: with LC_ALL=C the locale has no encoding at all
+        await CommitRepository.WriteHookAsync(
+            repository: repository,
+            name: "pre-commit",
+            script: "python3 -c \"import locale, sys; locale.setlocale(locale.LC_ALL, ''); "
+                + "encoding = locale.getlocale()[1] or ''; "
+                + "print('locale encoding: ' + encoding, file=sys.stderr); "
+                + "sys.exit(0 if encoding.upper().replace('-', '') == 'UTF8' else 1)\"\n",
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument answer = await ToolCalls.SucceedAsync(
+            tool: new CommitTool(repository.Context),
+            arguments: Message("feat: utf-8 hook\n"),
+            progress: new RecordingProgress(),
+            cancellationToken: cancellationToken
+        );
+
+        JsonElement root = answer.RootElement;
+        Assert.True(condition: root.GetProperty("committed").GetBoolean(), userMessage: root.ToString());
+    }
+
+    [Fact]
     public async Task AFailingHookCommitsNothingAndReportsItsOutputAsync()
     {
         CancellationToken cancellationToken = this.CancellationToken();

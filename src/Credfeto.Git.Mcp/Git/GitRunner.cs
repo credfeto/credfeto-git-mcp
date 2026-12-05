@@ -176,7 +176,9 @@ public sealed class GitRunner
         startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
         startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         startInfo.Environment["GIT_PAGER"] = "cat";
-        startInfo.Environment["LC_ALL"] = "C";
+        // Untranslated messages for the parsers, but with a UTF-8 encoding: hooks inherit this, and LC_ALL=C turns off
+        // Python's locale coercion, so tools such as ansible-lint then fail with no UTF-8 locale
+        startInfo.Environment["LC_ALL"] = "C.UTF-8";
 
         return startInfo;
     }

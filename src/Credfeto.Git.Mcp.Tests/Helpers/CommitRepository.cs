@@ -44,6 +44,14 @@ internal static class CommitRepository
             cancellationToken: cancellationToken
         );
 
+        // No background auto-maintenance: its detached git processes outlive the test and, under a PID 1 that never
+        // reaps, pile up as zombies
+        await SetAsync(
+            repository: repository,
+            key: "maintenance.auto",
+            value: "false",
+            cancellationToken: cancellationToken
+        );
         await SetAsync(repository: repository, key: "user.name", value: "Test", cancellationToken: cancellationToken);
         await SetAsync(repository: repository, key: "user.email", value: EMAIL, cancellationToken: cancellationToken);
         await SetAsync(repository: repository, key: "gpg.format", value: "ssh", cancellationToken: cancellationToken);
