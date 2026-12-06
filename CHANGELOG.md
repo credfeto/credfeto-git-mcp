@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- switch, create_branch, switch_to_pr, fast_forward and delete_branch tools using git switch
 ### Fixed
 - git runs with LC_ALL=C.UTF-8, so commit hooks such as ansible-lint get a UTF-8 locale
 ### Changed
