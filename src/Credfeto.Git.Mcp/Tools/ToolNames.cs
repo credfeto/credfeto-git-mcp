@@ -21,6 +21,9 @@ public static class ToolNames
     public const string MV = "mv";
     public const string ORIGIN = "origin";
     public const string PUSH = "push";
+    public const string REBASE_ABORT = "rebase_abort";
+    public const string REBASE_CONTINUE = "rebase_continue";
+    public const string REBASE_ON_MAIN = "rebase_on_main";
     public const string RESTORE = "restore";
     public const string REV_PARSE = "rev_parse";
     public const string RM = "rm";
