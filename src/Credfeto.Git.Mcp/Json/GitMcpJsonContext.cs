@@ -27,6 +27,10 @@ namespace Credfeto.Git.Mcp.Json;
 [JsonSerializable(typeof(ShowCommitResponse))]
 [JsonSerializable(typeof(ShowFileResponse))]
 [JsonSerializable(typeof(StagingResponse))]
+[JsonSerializable(typeof(StashListResponse))]
+[JsonSerializable(typeof(StashPopResponse))]
+[JsonSerializable(typeof(StashPushResponse))]
+[JsonSerializable(typeof(StashShowResponse))]
 [JsonSerializable(typeof(StatusResponse))]
 [JsonSerializable(typeof(SwitchResponse))]
 public sealed partial class GitMcpJsonContext : JsonSerializerContext;
