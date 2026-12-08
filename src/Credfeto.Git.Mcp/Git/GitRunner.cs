@@ -176,6 +176,10 @@ public sealed class GitRunner
         startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
         startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         startInfo.Environment["GIT_PAGER"] = "cat";
+        // stdin is closed, so no editor could ever be used: "true" keeps the message or rebase plan git prepared. Set in
+        // the environment because an inherited GIT_EDITOR or GIT_SEQUENCE_EDITOR outranks the config settings
+        startInfo.Environment["GIT_EDITOR"] = "true";
+        startInfo.Environment["GIT_SEQUENCE_EDITOR"] = "true";
         // Untranslated messages for the parsers, but with a UTF-8 encoding: hooks inherit this, and LC_ALL=C turns off
         // Python's locale coercion, so tools such as ansible-lint then fail with no UTF-8 locale
         startInfo.Environment["LC_ALL"] = "C.UTF-8";

@@ -22,6 +22,7 @@ namespace Credfeto.Git.Mcp.Json;
 [JsonSerializable(typeof(LsTreeResponse))]
 [JsonSerializable(typeof(OriginResponse))]
 [JsonSerializable(typeof(PushResponse))]
+[JsonSerializable(typeof(RebaseResponse))]
 [JsonSerializable(typeof(RevParseResponse))]
 [JsonSerializable(typeof(ShowCommitResponse))]
 [JsonSerializable(typeof(ShowFileResponse))]

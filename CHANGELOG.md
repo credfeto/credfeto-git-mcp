@@ -11,8 +11,10 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- rebase_on_main, rebase_continue and rebase_abort tools to rebase onto main and handle conflicts
 ### Fixed
 ### Changed
+- GIT_EDITOR and GIT_SEQUENCE_EDITOR disabled for all git runs so no command waits on an editor
 ### Deprecated
 ### Removed
 ### Deployment Changes
