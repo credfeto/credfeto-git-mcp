@@ -27,8 +27,6 @@ public static class RebaseSteps
     // Hooks such as pre-rebase and post-rewrite can run a whole build
     public static readonly TimeSpan RebaseTimeout = TimeSpan.FromMinutes(30);
 
-    private static readonly string[] Conflicted = ["diff", "--name-only", "--diff-filter=U", "-z"];
-
     // The rebase in progress; refuses when there is none, or when it is a merge instead
     public static async ValueTask<StatusOperation> RequireRebaseAsync(
         ToolContext context,
@@ -43,22 +41,6 @@ public static class RebaseSteps
         );
 
         return IsRebase(inProgress) ? inProgress : throw new ToolFailedException(NO_REBASE);
-    }
-
-    public static async ValueTask<IReadOnlyList<string>> ConflictedFilesAsync(
-        ToolContext context,
-        string operation,
-        CancellationToken cancellationToken
-    )
-    {
-        string names = await context.RunCheckedAsync(
-            operation: operation,
-            arguments: Conflicted,
-            timeout: ToolContext.LocalTimeout,
-            cancellationToken: cancellationToken
-        );
-
-        return names.Split(separator: '\0', options: StringSplitOptions.RemoveEmptyEntries);
     }
 
     // Runs the rebase command and reports where it got to: rebased when it finished, conflict when it stopped part way
@@ -180,7 +162,7 @@ public static class RebaseSteps
             cancellationToken: cancellationToken
         );
 
-        IReadOnlyList<string> files = await ConflictedFilesAsync(
+        IReadOnlyList<string> files = await RepositoryState.ConflictedFilesAsync(
             context: context,
             operation: operation,
             cancellationToken: cancellationToken

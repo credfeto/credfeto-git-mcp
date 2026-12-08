@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Credfeto.Git.Mcp.Models;
@@ -13,6 +14,7 @@ public static class RepositoryState
 {
     private static readonly string[] SymbolicHead = ["symbolic-ref", "--quiet", "HEAD"];
     private static readonly string[] GitDirectory = ["rev-parse", "--absolute-git-dir"];
+    private static readonly string[] Conflicted = ["diff", "--name-only", "--diff-filter=U", "-z"];
 
     // The name of the checked-out branch, or null when HEAD is detached
     public static async ValueTask<string?> CurrentBranchAsync(
@@ -63,6 +65,23 @@ public static class RepositoryState
             gitDirectory: gitDirectory.TrimEnd('\n', '\r'),
             cancellationToken: cancellationToken
         );
+    }
+
+    // The paths left unmerged by a rebase, merge or stash pop that stopped on conflicts
+    public static async ValueTask<IReadOnlyList<string>> ConflictedFilesAsync(
+        ToolContext context,
+        string operation,
+        CancellationToken cancellationToken
+    )
+    {
+        string names = await context.RunCheckedAsync(
+            operation: operation,
+            arguments: Conflicted,
+            timeout: ToolContext.LocalTimeout,
+            cancellationToken: cancellationToken
+        );
+
+        return names.Split(separator: '\0', options: StringSplitOptions.RemoveEmptyEntries);
     }
 
     // git merge-base --is-ancestor exits 0 when it is and 1 when it is not
