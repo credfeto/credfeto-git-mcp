@@ -124,7 +124,10 @@ public sealed class ToolCatalogTests : TestBase
         Assert.Equal(expected: readOnly, actual: annotations.ReadOnlyHint);
         Assert.Equal(expected: destructive, actual: annotations.DestructiveHint);
         Assert.Equal(expected: idempotent, actual: annotations.IdempotentHint);
-        Assert.False(annotations.OpenWorldHint);
+        Assert.False(
+            condition: annotations.OpenWorldHint,
+            userMessage: "Should not talk to anything outside the repository"
+        );
     }
 
     // Push is the one tool that changes something outside the repository, and with the lease it can replace commits
@@ -144,10 +147,13 @@ public sealed class ToolCatalogTests : TestBase
         ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
 
         Assert.NotNull(annotations);
-        Assert.False(annotations.ReadOnlyHint);
-        Assert.True(annotations.OpenWorldHint);
-        Assert.True(annotations.DestructiveHint);
-        Assert.True(annotations.IdempotentHint);
+        Assert.False(condition: annotations.ReadOnlyHint, userMessage: "Push changes origin");
+        Assert.True(condition: annotations.OpenWorldHint, userMessage: "Push talks to origin");
+        Assert.True(condition: annotations.DestructiveHint, userMessage: "Push with a lease can replace commits");
+        Assert.True(
+            condition: annotations.IdempotentHint,
+            userMessage: "Pushing the same commits again changes nothing"
+        );
     }
 
     [Fact]
