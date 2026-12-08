@@ -109,6 +109,10 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("switch", false, false, true)]
     [InlineData("rebase_continue", false, false, false)]
     [InlineData("rebase_abort", false, true, true)]
+    [InlineData("stash_push", false, false, false)]
+    [InlineData("stash_list", true, false, true)]
+    [InlineData("stash_show", true, false, true)]
+    [InlineData("stash_pop", false, false, false)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();

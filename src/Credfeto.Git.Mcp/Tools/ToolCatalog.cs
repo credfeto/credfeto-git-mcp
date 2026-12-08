@@ -41,6 +41,10 @@ public static class ToolCatalog
             new RebaseOnMainTool(context),
             new RebaseContinueTool(context),
             new RebaseAbortTool(context),
+            new StashPushTool(context),
+            new StashListTool(context),
+            new StashShowTool(context),
+            new StashPopTool(context),
         ]);
     }
 
