@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Credfeto.Git.Mcp.Models;
 using Credfeto.Git.Mcp.Tools.Exceptions;
 using Credfeto.Git.Mcp.Validation;
 
@@ -168,20 +167,6 @@ public sealed class RebaseOnMainTool : GitTool
 
     private static string UpToDate(string branch, string head)
     {
-        return RebaseSteps.Serialize(
-            new RebaseResponse(
-                Status: RebaseSteps.UP_TO_DATE,
-                Branch: branch,
-                Head: head,
-                PushNeedsLease: null,
-                ConflictedFiles: null,
-                Truncated: null,
-                FullListFile: null,
-                Step: null,
-                Total: null,
-                ExitCode: null,
-                OutputFile: null
-            )
-        );
+        return RebaseSteps.Plain(status: RebaseSteps.UP_TO_DATE, branch: branch, head: head);
     }
 }

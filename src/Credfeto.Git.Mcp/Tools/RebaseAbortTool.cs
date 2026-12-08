@@ -42,23 +42,13 @@ public sealed class RebaseAbortTool : GitTool
             cancellationToken: cancellationToken
         );
 
-        return RebaseSteps.Serialize(
-            new RebaseResponse(
-                Status: RebaseSteps.ABORTED,
-                Branch: rebase.Branch,
-                Head: await RebaseSteps.HeadAsync(
-                    context: this._context,
-                    operation: ToolNames.REBASE_ABORT,
-                    cancellationToken: cancellationToken
-                ),
-                PushNeedsLease: null,
-                ConflictedFiles: null,
-                Truncated: null,
-                FullListFile: null,
-                Step: null,
-                Total: null,
-                ExitCode: null,
-                OutputFile: null
+        return RebaseSteps.Plain(
+            status: RebaseSteps.ABORTED,
+            branch: rebase.Branch,
+            head: await RebaseSteps.HeadAsync(
+                context: this._context,
+                operation: ToolNames.REBASE_ABORT,
+                cancellationToken: cancellationToken
             )
         );
     }

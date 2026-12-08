@@ -140,6 +140,26 @@ public static class RebaseSteps
         );
     }
 
+    // A response that carries only where the branch is: up to date, or aborted
+    public static string Plain(string status, string? branch, string head)
+    {
+        return Serialize(
+            new(
+                Status: status,
+                Branch: branch,
+                Head: head,
+                PushNeedsLease: null,
+                ConflictedFiles: null,
+                Truncated: null,
+                FullListFile: null,
+                Step: null,
+                Total: null,
+                ExitCode: null,
+                OutputFile: null
+            )
+        );
+    }
+
     public static string Serialize(RebaseResponse response)
     {
         return JsonSerializer.Serialize(value: response, jsonTypeInfo: GitMcpJsonContext.Default.RebaseResponse);
