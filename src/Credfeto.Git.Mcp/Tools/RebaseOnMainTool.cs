@@ -119,21 +119,17 @@ public sealed class RebaseOnMainTool : GitTool
 
     private async ValueTask CheckSameAsOriginAsync(string branch, CancellationToken cancellationToken)
     {
-        string remoteBranch = GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: branch);
+        string? remote = await this.ShaIfExistsAsync(
+            fullRef: GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: branch),
+            cancellationToken: cancellationToken
+        );
 
-        if (
-            !await GitRefs.ExistsAsync(
-                git: this._context.CreateGit(),
-                fullRef: remoteBranch,
-                cancellationToken: cancellationToken
-            )
-        )
+        if (remote is null)
         {
             return;
         }
 
         string local = await this.ShaAsync(revision: GitRefName.HEADS + branch, cancellationToken: cancellationToken);
-        string remote = await this.ShaAsync(revision: remoteBranch, cancellationToken: cancellationToken);
 
         if (!StringComparer.Ordinal.Equals(x: local, y: remote))
         {
@@ -144,15 +140,21 @@ public sealed class RebaseOnMainTool : GitTool
     // origin/main's sha, so the rebase is onto exactly the commit that was checked
     private async ValueTask<string> OriginMainAsync(CancellationToken cancellationToken)
     {
-        string main = GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: MainBranch.NAME);
+        return await this.ShaIfExistsAsync(
+            fullRef: GitRefName.RemoteBranch(remote: ToolContext.ORIGIN, branch: MainBranch.NAME),
+            cancellationToken: cancellationToken
+        ) ?? throw new ToolFailedException(NO_ORIGIN_MAIN);
+    }
 
+    private async ValueTask<string?> ShaIfExistsAsync(string fullRef, CancellationToken cancellationToken)
+    {
         return await GitRefs.ExistsAsync(
             git: this._context.CreateGit(),
-            fullRef: main,
+            fullRef: fullRef,
             cancellationToken: cancellationToken
         )
-            ? await this.ShaAsync(revision: main, cancellationToken: cancellationToken)
-            : throw new ToolFailedException(NO_ORIGIN_MAIN);
+            ? await this.ShaAsync(revision: fullRef, cancellationToken: cancellationToken)
+            : null;
     }
 
     private ValueTask<string> ShaAsync(string revision, CancellationToken cancellationToken)
