@@ -24,16 +24,6 @@ public sealed class FastForwardTool : GitTool
     public const string NOT_FAST_FORWARD =
         "The branch has commits its upstream does not, so it cannot be fast-forwarded; it was left as it was";
 
-    private static readonly string[] Fetch =
-    [
-        "fetch",
-        "--quiet",
-        "--prune",
-        "--no-recurse-submodules",
-        "--",
-        ToolContext.ORIGIN,
-    ];
-
     private readonly ToolContext _context;
 
     public FastForwardTool(ToolContext context)
@@ -113,7 +103,7 @@ public sealed class FastForwardTool : GitTool
 
         _ = await this._context.RunCheckedAsync(
             operation: ToolNames.FAST_FORWARD,
-            arguments: Fetch,
+            arguments: FetchTool.Fetch,
             timeout: ToolContext.NetworkTimeout,
             cancellationToken: cancellationToken
         );
