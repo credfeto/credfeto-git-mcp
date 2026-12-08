@@ -106,6 +106,7 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("apply", false, true, false)]
     [InlineData("commit", false, false, false)]
     [InlineData("amend_message", false, false, false)]
+    [InlineData("switch", false, false, true)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();
@@ -154,6 +155,33 @@ public sealed class ToolCatalogTests : TestBase
             condition: annotations.IdempotentHint,
             userMessage: "Pushing the same commits again changes nothing"
         );
+    }
+
+    // These ask origin (or every remote) before they change the repository
+    [Theory]
+    [InlineData("create_branch", false, false)]
+    [InlineData("delete_branch", true, false)]
+    [InlineData("fast_forward", false, true)]
+    [InlineData("switch_to_pr", false, true)]
+    public static void TheHintsSayWhichBranchToolsTalkToARemote(string name, bool destructive, bool idempotent)
+    {
+        using TemporaryDirectory directory = new();
+        ToolContext context = new(
+            repositoryRoot: directory.Path,
+            git: null,
+            output: new OutputFolder(directory.Combine("output"))
+        );
+
+        McpServerTool tool = Assert.Single(ToolCatalog.Create(context), candidate =>
+            StringComparer.Ordinal.Equals(x: candidate.ProtocolTool.Name, y: name)
+        );
+        ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
+
+        Assert.NotNull(annotations);
+        Assert.False(condition: annotations.ReadOnlyHint, userMessage: "Branch tools change the repository");
+        Assert.True(condition: annotations.OpenWorldHint, userMessage: "Branch tools ask a remote first");
+        Assert.Equal(expected: destructive, actual: annotations.DestructiveHint);
+        Assert.Equal(expected: idempotent, actual: annotations.IdempotentHint);
     }
 
     [Fact]

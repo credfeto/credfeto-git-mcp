@@ -8,7 +8,10 @@ public static class ToolNames
     public const string BRANCHES = "branches";
     public const string COMMIT = "commit";
     public const string COMPARE = "compare";
+    public const string CREATE_BRANCH = "create_branch";
+    public const string DELETE_BRANCH = "delete_branch";
     public const string DIFF = "diff";
+    public const string FAST_FORWARD = "fast_forward";
     public const string FETCH = "fetch";
     public const string IDENTITY = "identity";
     public const string LOG = "log";
@@ -24,4 +27,6 @@ public static class ToolNames
     public const string SHOW_COMMIT = "show_commit";
     public const string SHOW_FILE = "show_file";
     public const string STATUS = "status";
+    public const string SWITCH = "switch";
+    public const string SWITCH_TO_PR = "switch_to_pr";
 }
