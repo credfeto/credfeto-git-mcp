@@ -23,7 +23,7 @@ public sealed class FetchTool : GitTool
     ];
 
     // --prune only removes origin's remote-tracking refs that are gone from origin; local branches are never touched
-    private static readonly string[] Fetch =
+    internal static readonly string[] Fetch =
     [
         "fetch",
         "--quiet",

@@ -106,6 +106,7 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("apply", false, true, false)]
     [InlineData("commit", false, false, false)]
     [InlineData("amend_message", false, false, false)]
+    [InlineData("switch", false, false, true)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();
@@ -124,7 +125,10 @@ public sealed class ToolCatalogTests : TestBase
         Assert.Equal(expected: readOnly, actual: annotations.ReadOnlyHint);
         Assert.Equal(expected: destructive, actual: annotations.DestructiveHint);
         Assert.Equal(expected: idempotent, actual: annotations.IdempotentHint);
-        Assert.False(annotations.OpenWorldHint);
+        Assert.False(
+            condition: annotations.OpenWorldHint,
+            userMessage: "Should not talk to anything outside the repository"
+        );
     }
 
     // Push is the one tool that changes something outside the repository, and with the lease it can replace commits
@@ -144,10 +148,40 @@ public sealed class ToolCatalogTests : TestBase
         ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
 
         Assert.NotNull(annotations);
-        Assert.False(annotations.ReadOnlyHint);
-        Assert.True(annotations.OpenWorldHint);
-        Assert.True(annotations.DestructiveHint);
-        Assert.True(annotations.IdempotentHint);
+        Assert.False(condition: annotations.ReadOnlyHint, userMessage: "Push changes origin");
+        Assert.True(condition: annotations.OpenWorldHint, userMessage: "Push talks to origin");
+        Assert.True(condition: annotations.DestructiveHint, userMessage: "Push with a lease can replace commits");
+        Assert.True(
+            condition: annotations.IdempotentHint,
+            userMessage: "Pushing the same commits again changes nothing"
+        );
+    }
+
+    // These ask origin (or every remote) before they change the repository
+    [Theory]
+    [InlineData("create_branch", false, false)]
+    [InlineData("delete_branch", true, false)]
+    [InlineData("fast_forward", false, true)]
+    [InlineData("switch_to_pr", false, true)]
+    public static void TheHintsSayWhichBranchToolsTalkToARemote(string name, bool destructive, bool idempotent)
+    {
+        using TemporaryDirectory directory = new();
+        ToolContext context = new(
+            repositoryRoot: directory.Path,
+            git: null,
+            output: new OutputFolder(directory.Combine("output"))
+        );
+
+        McpServerTool tool = Assert.Single(ToolCatalog.Create(context), candidate =>
+            StringComparer.Ordinal.Equals(x: candidate.ProtocolTool.Name, y: name)
+        );
+        ToolAnnotations? annotations = tool.ProtocolTool.Annotations;
+
+        Assert.NotNull(annotations);
+        Assert.False(condition: annotations.ReadOnlyHint, userMessage: "Branch tools change the repository");
+        Assert.True(condition: annotations.OpenWorldHint, userMessage: "Branch tools ask a remote first");
+        Assert.Equal(expected: destructive, actual: annotations.DestructiveHint);
+        Assert.Equal(expected: idempotent, actual: annotations.IdempotentHint);
     }
 
     [Fact]

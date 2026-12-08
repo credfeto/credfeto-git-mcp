@@ -11,9 +11,11 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- New branch tools: switch, create_branch, switch_to_pr, fast_forward and delete_branch (#14)
 ### Fixed
 - git runs with LC_ALL=C.UTF-8, so commit hooks such as ansible-lint get a UTF-8 locale
 ### Changed
+- Dependencies - Updated FunFair.CodeAnalysis to 7.2.32.2718
 ### Deprecated
 ### Removed
 ### Deployment Changes
