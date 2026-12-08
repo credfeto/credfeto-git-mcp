@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- Stash tools: stash_push, stash_list, stash_show and stash_pop
 ### Fixed
 ### Changed
 ### Deprecated
