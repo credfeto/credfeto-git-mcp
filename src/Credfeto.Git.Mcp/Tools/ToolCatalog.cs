@@ -33,6 +33,11 @@ public static class ToolCatalog
             new CommitTool(context),
             new AmendMessageTool(context),
             new PushTool(context),
+            new SwitchTool(context),
+            new CreateBranchTool(context),
+            new SwitchToPrTool(context),
+            new FastForwardTool(context),
+            new DeleteBranchTool(context),
         ]);
     }
 

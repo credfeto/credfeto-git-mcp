@@ -11,7 +11,9 @@ namespace Credfeto.Git.Mcp.Json;
 [JsonSerializable(typeof(BranchesResponse))]
 [JsonSerializable(typeof(CommitResponse))]
 [JsonSerializable(typeof(CompareResponse))]
+[JsonSerializable(typeof(DeleteBranchResponse))]
 [JsonSerializable(typeof(DiffResponse))]
+[JsonSerializable(typeof(FastForwardResponse))]
 [JsonSerializable(typeof(FetchResponse))]
 [JsonSerializable(typeof(IdentityResponse))]
 [JsonSerializable(typeof(LogResponse))]
@@ -25,4 +27,5 @@ namespace Credfeto.Git.Mcp.Json;
 [JsonSerializable(typeof(ShowFileResponse))]
 [JsonSerializable(typeof(StagingResponse))]
 [JsonSerializable(typeof(StatusResponse))]
+[JsonSerializable(typeof(SwitchResponse))]
 public sealed partial class GitMcpJsonContext : JsonSerializerContext;

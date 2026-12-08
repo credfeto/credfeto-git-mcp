@@ -53,7 +53,10 @@ public sealed class McpServerTests : TestBase
                 "branches",
                 "commit",
                 "compare",
+                "create_branch",
+                "delete_branch",
                 "diff",
+                "fast_forward",
                 "fetch",
                 "identity",
                 "log",
@@ -69,6 +72,8 @@ public sealed class McpServerTests : TestBase
                 "show_commit",
                 "show_file",
                 "status",
+                "switch",
+                "switch_to_pr",
             ],
             actual: names
         );
