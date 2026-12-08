@@ -38,6 +38,9 @@ public static class ToolCatalog
             new SwitchToPrTool(context),
             new FastForwardTool(context),
             new DeleteBranchTool(context),
+            new RebaseOnMainTool(context),
+            new RebaseContinueTool(context),
+            new RebaseAbortTool(context),
         ]);
     }
 

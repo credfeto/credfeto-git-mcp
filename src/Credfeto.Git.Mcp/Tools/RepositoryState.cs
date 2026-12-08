@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Git.Mcp.Models;
 using Credfeto.Git.Mcp.Status;
 using Credfeto.Git.Mcp.Validation;
 
@@ -40,6 +41,17 @@ public static class RepositoryState
         CancellationToken cancellationToken
     )
     {
+        return await OperationAsync(context: context, operation: operation, cancellationToken: cancellationToken)
+            is not null;
+    }
+
+    // The rebase or merge that has stopped part way, or null when there is none
+    public static async ValueTask<StatusOperation?> OperationAsync(
+        ToolContext context,
+        string operation,
+        CancellationToken cancellationToken
+    )
+    {
         string gitDirectory = await context.RunCheckedAsync(
             operation: operation,
             arguments: GitDirectory,
@@ -50,7 +62,25 @@ public static class RepositoryState
         return await OperationReader.ReadAsync(
             gitDirectory: gitDirectory.TrimEnd('\n', '\r'),
             cancellationToken: cancellationToken
-        )
-            is not null;
+        );
+    }
+
+    // git merge-base --is-ancestor exits 0 when it is and 1 when it is not
+    public static async ValueTask<bool> IsAncestorAsync(
+        ToolContext context,
+        string operation,
+        string ancestor,
+        string descendant,
+        CancellationToken cancellationToken
+    )
+    {
+        string? output = await context.RunOrNoneAsync(
+            operation: operation,
+            arguments: ["merge-base", "--is-ancestor", ancestor, descendant],
+            timeout: ToolContext.LocalTimeout,
+            cancellationToken: cancellationToken
+        );
+
+        return output is not null;
     }
 }
