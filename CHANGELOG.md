@@ -11,10 +11,8 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- rebase_on_main, rebase_continue and rebase_abort tools to rebase onto main and handle conflicts
 ### Fixed
 ### Changed
-- GIT_EDITOR and GIT_SEQUENCE_EDITOR disabled for all git runs so no command waits on an editor
 ### Deprecated
 ### Removed
 ### Deployment Changes
@@ -22,6 +20,12 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [0.0.6] - 2026-12-08
+### Added
+- rebase_on_main, rebase_continue and rebase_abort tools to rebase onto main and handle conflicts
+### Changed
+- GIT_EDITOR and GIT_SEQUENCE_EDITOR disabled for all git runs so no command waits on an editor
 
 ## [0.0.5] - 2026-12-08
 ### Added
