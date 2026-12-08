@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -114,13 +113,14 @@ public sealed class DeleteBranchTool : GitTool
             cancellationToken: cancellationToken
         );
 
-        if (
-            worktrees
-                .Split('\n')
-                .Any(line => StringComparer.Ordinal.Equals(x: line.TrimEnd('\r'), y: WORKTREE_BRANCH + fullRef))
-        )
+        string expected = WORKTREE_BRANCH + fullRef;
+
+        foreach (ReadOnlySpan<char> line in worktrees.AsSpan().EnumerateLines())
         {
-            throw new ToolFailedException(CHECKED_OUT);
+            if (line.SequenceEqual(expected))
+            {
+                throw new ToolFailedException(CHECKED_OUT);
+            }
         }
     }
 
