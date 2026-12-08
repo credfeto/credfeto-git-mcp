@@ -200,28 +200,26 @@ public sealed class PushTool : GitTool
             : "--force-with-lease=" + GitRefName.HEADS + branch + ":" + sha.TrimEnd('\n', '\r');
     }
 
-    private async ValueTask<string> LocalShaAsync(string branch, CancellationToken cancellationToken)
+    private ValueTask<string> LocalShaAsync(string branch, CancellationToken cancellationToken)
     {
-        string sha = await this._context.RunCheckedAsync(
+        return BranchSwitch.ShaAsync(
+            context: this._context,
             operation: ToolNames.PUSH,
-            arguments: ["rev-parse", "--verify", GitRefName.HEADS + branch + "^{commit}"],
-            timeout: ToolContext.LocalTimeout,
+            revision: GitRefName.HEADS + branch,
             cancellationToken: cancellationToken
         );
-
-        return sha.TrimEnd('\n', '\r');
     }
 
     private async ValueTask<bool> HasUpstreamAsync(string branch, CancellationToken cancellationToken)
     {
-        string upstream = await this._context.RunCheckedAsync(
+        string? upstream = await BranchSwitch.UpstreamAsync(
+            context: this._context,
             operation: ToolNames.PUSH,
-            arguments: ["for-each-ref", "--format=%(upstream)", GitRefName.HEADS + branch],
-            timeout: ToolContext.LocalTimeout,
+            branch: branch,
             cancellationToken: cancellationToken
         );
 
-        return !string.IsNullOrWhiteSpace(upstream);
+        return upstream is not null;
     }
 
     // Lines origin sent back (such as a vulnerability notice), without git's "remote: " prefix or the padding it adds
