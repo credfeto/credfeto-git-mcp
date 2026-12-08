@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- rebase_on_main, rebase_continue and rebase_abort tools with conflict listing
 ### Fixed
 ### Changed
 ### Deprecated
