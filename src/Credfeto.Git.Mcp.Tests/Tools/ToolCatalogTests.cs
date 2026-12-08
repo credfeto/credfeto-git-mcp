@@ -107,6 +107,8 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("commit", false, false, false)]
     [InlineData("amend_message", false, false, false)]
     [InlineData("switch", false, false, true)]
+    [InlineData("rebase_continue", false, false, false)]
+    [InlineData("rebase_abort", false, true, true)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();
@@ -163,6 +165,7 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("delete_branch", true, false)]
     [InlineData("fast_forward", false, true)]
     [InlineData("switch_to_pr", false, true)]
+    [InlineData("rebase_on_main", false, true)]
     public static void TheHintsSayWhichBranchToolsTalkToARemote(string name, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();

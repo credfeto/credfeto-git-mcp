@@ -143,20 +143,14 @@ public sealed class FastForwardTool : GitTool
         );
     }
 
-    // git merge-base --is-ancestor exits 0 when it is and 1 when it is not
-    private async ValueTask<bool> IsAncestorAsync(
-        string ancestor,
-        string descendant,
-        CancellationToken cancellationToken
-    )
+    private ValueTask<bool> IsAncestorAsync(string ancestor, string descendant, CancellationToken cancellationToken)
     {
-        string? output = await this._context.RunOrNoneAsync(
+        return RepositoryState.IsAncestorAsync(
+            context: this._context,
             operation: ToolNames.FAST_FORWARD,
-            arguments: ["merge-base", "--is-ancestor", ancestor, descendant],
-            timeout: ToolContext.LocalTimeout,
+            ancestor: ancestor,
+            descendant: descendant,
             cancellationToken: cancellationToken
         );
-
-        return output is not null;
     }
 }

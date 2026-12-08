@@ -283,9 +283,15 @@ public sealed class StatusToolTests : TestBase
         await repository.WriteAsync(relative: "b.txt", content: "b\n", cancellationToken: cancellationToken);
         await repository.CommitAllAsync(message: "third", cancellationToken: cancellationToken);
         string onto = await repository.ShaAsync(revision: "HEAD~2", cancellationToken: cancellationToken);
-        await repository.GitAsync(
-            arguments: ["-c", "sequence.editor=sed -i -e 1s/^pick/edit/", "rebase", "--quiet", "-i", "HEAD~2"],
-            cancellationToken: cancellationToken
+        // git runs with its sequence editor turned off, so a failing exec after each pick is what stops the rebase: the
+        // plan is pick, exec, pick, exec, and it stops at the first exec
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            repository
+                .GitAsync(
+                    arguments: ["rebase", "--quiet", "--exec", "false", "HEAD~2"],
+                    cancellationToken: cancellationToken
+                )
+                .AsTask()
         );
 
         using JsonDocument answer = await StatusAsync(
@@ -296,8 +302,8 @@ public sealed class StatusToolTests : TestBase
 
         JsonElement inProgress = answer.RootElement.GetProperty("inProgress");
         Assert.Equal(expected: "rebase", actual: inProgress.GetProperty("kind").GetString());
-        Assert.Equal(expected: 1, actual: inProgress.GetProperty("step").GetInt32());
-        Assert.Equal(expected: 2, actual: inProgress.GetProperty("total").GetInt32());
+        Assert.Equal(expected: 2, actual: inProgress.GetProperty("step").GetInt32());
+        Assert.Equal(expected: 4, actual: inProgress.GetProperty("total").GetInt32());
         Assert.Equal(expected: onto, actual: inProgress.GetProperty("onto").GetString());
         Assert.Equal(expected: "main", actual: inProgress.GetProperty("branch").GetString());
     }
