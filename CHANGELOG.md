@@ -14,6 +14,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 - Stash tools: stash_push, stash_list, stash_show and stash_pop
 ### Fixed
 ### Changed
+- SDK - Updated DotNet SDK to 11.0.101
 ### Deprecated
 ### Removed
 ### Deployment Changes
