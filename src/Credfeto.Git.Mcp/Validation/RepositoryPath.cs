@@ -7,8 +7,8 @@ using Credfeto.Git.Mcp.Validation.Exceptions;
 namespace Credfeto.Git.Mcp.Validation;
 
 // A path a caller names, checked to be a plain file or folder inside the repository before it is passed to git
-// (after --): never an option, never pathspec magic or a glob, never outside the root or inside .git, and never
-// reached through a symlinked folder
+// (after --): never an option, never pathspec magic or a glob (except where a pattern is asked for), never outside the
+// root or inside .git, and never reached through a symlinked folder
 public static class RepositoryPath
 {
     public const string ROOT = ".";
@@ -17,22 +17,36 @@ public static class RepositoryPath
     private const string PARENT = "..";
     private const string FORBIDDEN = "*?[\\";
 
+    // A backslash would escape a glob character, so it stays refused even where globs are allowed
+    private const string FORBIDDEN_IN_PATTERN = "\\";
+
     // The path relative to the repository root, with '/' separators ("." for the root itself)
     public static string Resolve(string repositoryRoot, string? path)
     {
-        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: true);
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: true, forbidden: FORBIDDEN);
     }
 
     // The same checks for a path read at a ref, which need not exist in the work tree, so only the text is checked:
     // nothing on disk is looked at
     public static string ResolveAtRef(string repositoryRoot, string? path)
     {
-        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: false);
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: false, forbidden: FORBIDDEN);
     }
 
-    private static string Resolve(string repositoryRoot, string? path, bool inWorkTree)
+    // A path that may hold the glob characters * ? and [ (git matches * across folders too), with every other check
+    public static string ResolvePattern(string repositoryRoot, string? path)
     {
-        if (!IsAcceptableText(path))
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: true, forbidden: FORBIDDEN_IN_PATTERN);
+    }
+
+    public static string ResolvePatternAtRef(string repositoryRoot, string? path)
+    {
+        return Resolve(repositoryRoot: repositoryRoot, path: path, inWorkTree: false, forbidden: FORBIDDEN_IN_PATTERN);
+    }
+
+    private static string Resolve(string repositoryRoot, string? path, bool inWorkTree, string forbidden)
+    {
+        if (!IsAcceptableText(path: path, forbidden: forbidden))
         {
             throw new InvalidRepositoryPathException();
         }
@@ -60,17 +74,17 @@ public static class RepositoryPath
         return string.Join(separator: '/', value: parts);
     }
 
-    private static bool IsAcceptableText([NotNullWhen(true)] string? path)
+    private static bool IsAcceptableText([NotNullWhen(true)] string? path, string forbidden)
     {
         return !string.IsNullOrWhiteSpace(path)
             && path is not ['-', ..]
             && path is not [':', ..]
-            && !path.Any(IsForbiddenCharacter);
+            && !path.Any(character => IsForbiddenCharacter(character: character, forbidden: forbidden));
     }
 
-    private static bool IsForbiddenCharacter(char character)
+    private static bool IsForbiddenCharacter(char character, string forbidden)
     {
-        return character < ' ' || character == '\u007f' || FORBIDDEN.Contains(character, StringComparison.Ordinal);
+        return character < ' ' || character == '\u007f' || forbidden.Contains(character, StringComparison.Ordinal);
     }
 
     private static bool IsForbiddenComponent(string component)
