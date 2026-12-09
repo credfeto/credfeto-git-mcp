@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- Read-only `grep` tool for searching tracked file contents (#26)
 ### Fixed
 ### Changed
 ### Deprecated
