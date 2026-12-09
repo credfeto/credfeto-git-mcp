@@ -29,6 +29,10 @@ public static class ToolNames
     public const string RM = "rm";
     public const string SHOW_COMMIT = "show_commit";
     public const string SHOW_FILE = "show_file";
+    public const string STASH_LIST = "stash_list";
+    public const string STASH_POP = "stash_pop";
+    public const string STASH_PUSH = "stash_push";
+    public const string STASH_SHOW = "stash_show";
     public const string STATUS = "status";
     public const string SWITCH = "switch";
     public const string SWITCH_TO_PR = "switch_to_pr";
