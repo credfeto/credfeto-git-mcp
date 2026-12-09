@@ -133,6 +133,64 @@ public sealed class RepositoryPathTests : TestBase
         Assert.Equal(expected: "link", actual: RepositoryPath.Resolve(repositoryRoot: root, path: "link"));
     }
 
+    [Theory]
+    [InlineData("*.cs", "*.cs")]
+    [InlineData("src/a?b.txt", "src/a?b.txt")]
+    [InlineData("src/[ab].txt", "src/[ab].txt")]
+    [InlineData("./src/*", "src/*")]
+    [InlineData("src", "src")]
+    public static void APatternMayHoldGlobs(string path, string expected)
+    {
+        using TemporaryDirectory root = new();
+
+        Assert.Equal(expected: expected, actual: RepositoryPath.ResolvePattern(repositoryRoot: root.Path, path: path));
+        Assert.Equal(
+            expected: expected,
+            actual: RepositoryPath.ResolvePatternAtRef(repositoryRoot: root.Path, path: path)
+        );
+    }
+
+    [Theory]
+    [InlineData("-*")]
+    [InlineData(":(glob)*.cs")]
+    [InlineData(":!x")]
+    [InlineData("../*.cs")]
+    [InlineData("/etc/*")]
+    [InlineData(".git/*")]
+    [InlineData("a\\*b")]
+    [InlineData("a\nb")]
+    [InlineData("")]
+    public static void APatternIsOtherwiseCheckedLikeAPath(string path)
+    {
+        using TemporaryDirectory root = new();
+
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolvePattern(repositoryRoot: root.Path, path: path)
+        );
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolvePatternAtRef(repositoryRoot: root.Path, path: path)
+        );
+    }
+
+    [Fact]
+    public void APatternThroughASymlinkedFolderIsRefusedOnlyInTheWorkTree()
+    {
+        using TemporaryDirectory directory = new();
+        string root = directory.Combine("repo");
+        string outside = directory.Combine("outside");
+        _ = Directory.CreateDirectory(root);
+        _ = Directory.CreateDirectory(outside);
+        _ = Directory.CreateSymbolicLink(path: Path.Combine(path1: root, path2: "link"), pathToTarget: outside);
+
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolvePattern(repositoryRoot: root, path: "link/*.txt")
+        );
+        Assert.Equal(
+            expected: "link/*.txt",
+            actual: RepositoryPath.ResolvePatternAtRef(repositoryRoot: root, path: "link/*.txt")
+        );
+    }
+
     private static void AssertRefused(string path)
     {
         using TemporaryDirectory root = new();

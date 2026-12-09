@@ -113,6 +113,7 @@ public sealed class ToolCatalogTests : TestBase
     [InlineData("stash_list", true, false, true)]
     [InlineData("stash_show", true, false, true)]
     [InlineData("stash_pop", false, false, false)]
+    [InlineData("grep", true, false, true)]
     public static void TheHintsSayWhatEachToolChanges(string name, bool readOnly, bool destructive, bool idempotent)
     {
         using TemporaryDirectory directory = new();

@@ -58,6 +58,7 @@ public sealed class McpServerTests : TestBase
                 "diff",
                 "fast_forward",
                 "fetch",
+                "grep",
                 "identity",
                 "log",
                 "ls_files",

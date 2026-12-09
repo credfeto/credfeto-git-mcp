@@ -13,6 +13,7 @@ public static class ToolNames
     public const string DIFF = "diff";
     public const string FAST_FORWARD = "fast_forward";
     public const string FETCH = "fetch";
+    public const string GREP = "grep";
     public const string IDENTITY = "identity";
     public const string LOG = "log";
     public const string LS_FILES = "ls_files";

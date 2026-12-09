@@ -30,7 +30,7 @@ public static class ServerOptionsFactory
     {
         return "Runs a fixed set of git operations on the repository in "
             + repositoryRoot
-            + ", instead of raw git command lines. There is no repository or raw option parameter: every tool works on that repository only, and any path or ref a tool takes is checked before git sees it. status shows the branch and changes, diff summarises a diff and returns the path of a file with the full patch, log lists recent commits and fetch fetches origin. show_file, show_commit, rev_parse, compare, branches, ls_files, ls_tree, identity, origin and ls_remote read files, commits, refs, branches, settings and the origin remote without changing anything. Large output is written to files under the server's output folder and only their paths are returned.";
+            + ", instead of raw git command lines. There is no repository or raw option parameter: every tool works on that repository only, and any path or ref a tool takes is checked before git sees it. status shows the branch and changes, diff summarises a diff and returns the path of a file with the full patch, log lists recent commits and fetch fetches origin. show_file, show_commit, rev_parse, compare, branches, ls_files, ls_tree, identity, origin and ls_remote read files, commits, refs, branches, settings and the origin remote without changing anything, and grep searches the tracked files for a pattern. Large output is written to files under the server's output folder and only their paths are returned.";
     }
 
     private static string Version(Assembly assembly)

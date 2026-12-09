@@ -45,6 +45,7 @@ public static class ToolCatalog
             new StashListTool(context),
             new StashShowTool(context),
             new StashPopTool(context),
+            new GrepTool(context),
         ]);
     }
 
