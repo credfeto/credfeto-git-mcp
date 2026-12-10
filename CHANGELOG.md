@@ -11,7 +11,6 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- Read-only `grep` tool for searching tracked file contents (#26)
 ### Fixed
 ### Changed
 ### Deprecated
@@ -21,6 +20,10 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 <!--
 Releases that have at least been deployed to staging, BUT NOT necessarily released to live.  Changes should be moved from [Unreleased] into here as they are merged into the appropriate release branch
 -->
+
+## [0.0.8] - 2026-12-10
+### Added
+- Read-only `grep` tool for searching tracked file contents (#26)
 
 ## [0.0.7] - 2026-12-09
 ### Added
