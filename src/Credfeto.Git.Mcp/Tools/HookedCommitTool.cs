@@ -24,7 +24,6 @@ public abstract class HookedCommitTool : GitTool
 
     public const string EMPTY_MESSAGE = "The commit message is empty";
 
-    public static readonly TimeSpan CommitTimeout = TimeSpan.FromMinutes(30);
     public static readonly TimeSpan DefaultProgressInterval = TimeSpan.FromSeconds(10);
 
     protected static readonly SchemaProperty Message = new(
@@ -148,11 +147,14 @@ public abstract class HookedCommitTool : GitTool
     {
         IReadOnlyList<string> unstagedBefore = await this.UnstagedAsync(cancellationToken);
 
+        long started = Stopwatch.GetTimestamp();
         GitResult result = await this.RunWithProgressAsync(
             arguments: this.CommitArguments(messageFile),
+            started: started,
             progress: progress,
             cancellationToken: cancellationToken
         );
+        int elapsedSeconds = ElapsedSeconds(started);
 
         IReadOnlyList<string> unstagedAfter = await this.UnstagedAsync(cancellationToken);
         IReadOnlyList<string> hookChanged =
@@ -162,7 +164,12 @@ public abstract class HookedCommitTool : GitTool
 
         return result.Succeeded
             ? await this.CommittedAsync(hookChanged: hookChanged, cancellationToken: cancellationToken)
-            : await this.RefusedAsync(result: result, hookChanged: hookChanged, cancellationToken: cancellationToken);
+            : await this.RefusedAsync(
+                result: result,
+                elapsedSeconds: elapsedSeconds,
+                hookChanged: hookChanged,
+                cancellationToken: cancellationToken
+            );
     }
 
     private async ValueTask<CommitResponse> CommittedAsync(
@@ -201,13 +208,17 @@ public abstract class HookedCommitTool : GitTool
             ),
             ExitCode: null,
             OutputFile: null,
+            TimedOut: null,
+            ElapsedSeconds: null,
             HookChangedFiles: hookChanged
         );
     }
 
-    // git sends a hook's output to its own error output, so both streams together are what the hooks and git said
+    // git sends a hook's output to its own error output, so both streams together are what the hooks and git said; after
+    // a timeout they are what was said before git was stopped, and there is no exit code from git to report
     private async ValueTask<CommitResponse> RefusedAsync(
         GitResult result,
+        int elapsedSeconds,
         IReadOnlyList<string> hookChanged,
         CancellationToken cancellationToken
     )
@@ -225,14 +236,17 @@ public abstract class HookedCommitTool : GitTool
             Files: null,
             Truncated: null,
             FullListFile: null,
-            ExitCode: result.ExitCode,
+            ExitCode: result.TimedOut ? null : result.ExitCode,
             OutputFile: outputFile,
+            TimedOut: result.TimedOut ? true : null,
+            ElapsedSeconds: result.TimedOut ? elapsedSeconds : null,
             HookChangedFiles: hookChanged
         );
     }
 
     private async ValueTask<GitResult> RunWithProgressAsync(
         IReadOnlyList<string> arguments,
+        long started,
         IToolProgress progress,
         CancellationToken cancellationToken
     )
@@ -243,9 +257,12 @@ public abstract class HookedCommitTool : GitTool
         );
 
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        long started = Stopwatch.GetTimestamp();
         Task<GitResult> run = this
-            .Context.RunAsync(arguments: arguments, timeout: CommitTimeout, cancellationToken: stop.Token)
+            .Context.RunUntilTimeoutAsync(
+                arguments: arguments,
+                timeout: this.Context.CommitTimeout,
+                cancellationToken: stop.Token
+            )
             .AsTask();
 
         try
@@ -260,7 +277,7 @@ public abstract class HookedCommitTool : GitTool
                     message: "git "
                         + this._operation
                         + " is still running the hooks after "
-                        + ((int)Stopwatch.GetElapsedTime(started).TotalSeconds).ToString(CultureInfo.InvariantCulture)
+                        + ElapsedSeconds(started).ToString(CultureInfo.InvariantCulture)
                         + " seconds",
                     cancellationToken: cancellationToken
                 );
@@ -289,6 +306,11 @@ public abstract class HookedCommitTool : GitTool
         );
 
         return Split(names);
+    }
+
+    private static int ElapsedSeconds(long started)
+    {
+        return (int)Stopwatch.GetElapsedTime(started).TotalSeconds;
     }
 
     private static IReadOnlyList<string> Split(string names)

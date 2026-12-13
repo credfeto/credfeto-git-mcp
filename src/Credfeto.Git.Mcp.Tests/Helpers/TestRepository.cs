@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Git.Mcp.Configuration;
 using Credfeto.Git.Mcp.Output;
 using Credfeto.Git.Mcp.Tools;
 
@@ -23,7 +24,7 @@ public sealed class TestRepository : IDisposable
         this.Root = directory.Combine("work");
         this.Origin = directory.Combine("origin.git");
         this.OutputDirectory = directory.Combine("output");
-        this.Context = new(repositoryRoot: this.Root, git: git, output: new OutputFolder(this.OutputDirectory));
+        this.Context = this.ContextWithCommitTimeout(GitMcpEnvironment.MaximumCommitTimeout);
     }
 
     public string Root { get; }
@@ -37,6 +38,17 @@ public sealed class TestRepository : IDisposable
     public void Dispose()
     {
         this._directory.Dispose();
+    }
+
+    // A context on this repository whose commit and amend_message stop git once the hooks have run this long
+    public ToolContext ContextWithCommitTimeout(TimeSpan commitTimeout)
+    {
+        return new(
+            repositoryRoot: this.Root,
+            git: this._git,
+            output: new OutputFolder(this.OutputDirectory),
+            commitTimeout: commitTimeout
+        );
     }
 
     // An empty repository: main has no commits yet
@@ -165,7 +177,8 @@ public sealed class TestRepository : IDisposable
         return new(
             repositoryRoot: this.Root,
             git: script,
-            output: new OutputFolder(this._directory.Combine(name + "-output"))
+            output: new OutputFolder(this._directory.Combine(name + "-output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
     }
 

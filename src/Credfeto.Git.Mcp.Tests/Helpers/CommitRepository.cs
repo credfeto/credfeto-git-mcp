@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Xunit;
 
 namespace Credfeto.Git.Mcp.Tests.Helpers;
 
@@ -15,6 +16,13 @@ internal static class CommitRepository
 {
     public const string BRANCH = "feature";
     public const string EMAIL = "test@example.com";
+
+    // A hook that says it has started and then runs far longer than ShortCommitTimeout
+    public const string SLOW_HOOK_STARTED = "the slow hook started";
+    public const string SLOW_HOOK = "echo '" + SLOW_HOOK_STARTED + "' >&2\nsleep 60\n";
+
+    // Long enough for git to start the hook and the hook to write its line, short enough to keep the tests quick
+    public static readonly TimeSpan ShortCommitTimeout = TimeSpan.FromSeconds(3);
 
     public static async ValueTask<TestRepository> CreateAsync(CancellationToken cancellationToken)
     {
@@ -159,6 +167,33 @@ internal static class CommitRepository
         );
 
         return output.Trim();
+    }
+
+    // The answer for SLOW_HOOK stopped at ShortCommitTimeout: nothing committed, no exit code from git, and the hook's
+    // output so far in the output file. The upper bound on elapsedSeconds shows git was stopped, not waited for
+    public static async ValueTask AssertTimedOutAsync(JsonElement root, CancellationToken cancellationToken)
+    {
+        Assert.False(condition: root.GetProperty("committed").GetBoolean(), userMessage: root.ToString());
+        Assert.True(condition: root.GetProperty("timedOut").GetBoolean(), userMessage: root.ToString());
+        Assert.InRange(
+            actual: root.GetProperty("elapsedSeconds").GetInt32(),
+            low: (int)ShortCommitTimeout.TotalSeconds,
+            high: 30
+        );
+        Assert.False(
+            condition: root.TryGetProperty(propertyName: "exitCode", value: out _),
+            userMessage: "An exit code was given"
+        );
+        Assert.False(condition: root.TryGetProperty(propertyName: "sha", value: out _), userMessage: "A sha was given");
+        string output = await File.ReadAllTextAsync(
+            path: root.GetProperty("outputFile").GetString() ?? string.Empty,
+            cancellationToken: cancellationToken
+        );
+        Assert.Contains(
+            expectedSubstring: SLOW_HOOK_STARTED,
+            actualString: output,
+            comparisonType: StringComparison.Ordinal
+        );
     }
 
     private static ValueTask SetAsync(
