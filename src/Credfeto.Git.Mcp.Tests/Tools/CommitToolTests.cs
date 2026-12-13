@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Git.Mcp.Configuration;
 using Credfeto.Git.Mcp.Tests.Helpers;
 using Credfeto.Git.Mcp.Tools;
 using FunFair.Test.Common;
@@ -216,6 +217,14 @@ public sealed class CommitToolTests : TestBase
         Assert.False(condition: root.GetProperty("committed").GetBoolean(), userMessage: root.ToString());
         Assert.NotEqual(expected: 0, actual: root.GetProperty("exitCode").GetInt32());
         Assert.False(condition: root.TryGetProperty(propertyName: "sha", value: out _), userMessage: "A sha was given");
+        Assert.False(
+            condition: root.TryGetProperty(propertyName: "timedOut", value: out _),
+            userMessage: "A refusal was reported as a timeout"
+        );
+        Assert.False(
+            condition: root.TryGetProperty(propertyName: "elapsedSeconds", value: out _),
+            userMessage: "A refusal gave an elapsed time"
+        );
         string output = await File.ReadAllTextAsync(
             path: root.GetProperty("outputFile").GetString() ?? string.Empty,
             cancellationToken: cancellationToken
@@ -236,6 +245,34 @@ public sealed class CommitToolTests : TestBase
                 arguments: ["status", "--porcelain"],
                 cancellationToken: cancellationToken
             )
+        );
+    }
+
+    [Fact]
+    public async Task AHookPastTheTimeoutIsStoppedAndItsOutputSoFarReportedAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await CommitRepository.CreateAsync(cancellationToken);
+        await CommitRepository.StageAsync(repository: repository, cancellationToken: cancellationToken);
+        string head = await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken);
+        await CommitRepository.WriteHookAsync(
+            repository: repository,
+            name: "pre-commit",
+            script: CommitRepository.SLOW_HOOK,
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument answer = await ToolCalls.SucceedAsync(
+            tool: new CommitTool(repository.ContextWithCommitTimeout(CommitRepository.ShortCommitTimeout)),
+            arguments: Message("feat: too slow\n"),
+            progress: new RecordingProgress(),
+            cancellationToken: cancellationToken
+        );
+
+        await CommitRepository.AssertTimedOutAsync(root: answer.RootElement, cancellationToken: cancellationToken);
+        Assert.Equal(
+            expected: head,
+            actual: await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken)
         );
     }
 
@@ -500,7 +537,14 @@ public sealed class CommitToolTests : TestBase
     public void TheMessageIsTheOnlyArgument()
     {
         using TemporaryDirectory directory = new();
-        CommitTool tool = new(new(repositoryRoot: directory.Path, git: null, output: new(directory.Combine("output"))));
+        CommitTool tool = new(
+            new(
+                repositoryRoot: directory.Path,
+                git: null,
+                output: new(directory.Combine("output")),
+                commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
+            )
+        );
 
         JsonElement schema = tool.ProtocolTool.InputSchema;
         IReadOnlyList<string> properties =

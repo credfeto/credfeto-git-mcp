@@ -125,6 +125,49 @@ public sealed class GitMcpEnvironmentTests : TestBase
         Assert.Equal(expected: repository.Root, actual: root);
     }
 
+    [Fact]
+    public async Task WithNoCommitTimeoutSetTheMaximumIsUsedAsync()
+    {
+        GitMcpEnvironment environment = await ResolveAsync(
+            variables: new(StringComparer.Ordinal) { [GitMcpEnvironment.REPOSITORY_ROOT_VARIABLE] = "/repo" },
+            defaultRoot: "/missing",
+            gitRoot: null,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.Equal(expected: TimeSpan.FromHours(3), actual: environment.CommitTimeout);
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("60", 60)]
+    [InlineData("179", 179)]
+    [InlineData("180", 180)]
+    [InlineData("181", 180)]
+    [InlineData("100000", 180)]
+    [InlineData("99999999999", 180)]
+    [InlineData("0", 180)]
+    [InlineData("-5", 180)]
+    [InlineData("abc", 180)]
+    [InlineData("1.5", 180)]
+    [InlineData(" 60", 180)]
+    [InlineData("", 180)]
+    public async Task TheCommitTimeoutIsReadInMinutesAndKeptWithinTheMaximumAsync(string value, int expectedMinutes)
+    {
+        GitMcpEnvironment environment = await ResolveAsync(
+            variables: new(StringComparer.Ordinal)
+            {
+                [GitMcpEnvironment.REPOSITORY_ROOT_VARIABLE] = "/repo",
+                [GitMcpEnvironment.COMMIT_TIMEOUT_VARIABLE] = value,
+            },
+            defaultRoot: "/missing",
+            gitRoot: null,
+            cancellationToken: this.CancellationToken()
+        );
+
+        Assert.Equal(expected: TimeSpan.FromMinutes(expectedMinutes), actual: environment.CommitTimeout);
+    }
+
     private static ValueTask<GitMcpEnvironment> ResolveAsync(
         Dictionary<string, string> variables,
         string defaultRoot,

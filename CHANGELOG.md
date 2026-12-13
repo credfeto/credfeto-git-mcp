@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Commit hook timeout set by GIT_MCP_COMMIT_TIMEOUT_MINUTES (max 3 hours); timeouts reported - #32
 ### Changed
 ### Deprecated
 ### Removed

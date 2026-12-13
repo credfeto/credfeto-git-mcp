@@ -25,16 +25,20 @@ public sealed class ToolContext
 
     private readonly string? _git;
 
-    public ToolContext(string repositoryRoot, string? git, OutputFolder output)
+    public ToolContext(string repositoryRoot, string? git, OutputFolder output, TimeSpan commitTimeout)
     {
         this.RepositoryRoot = repositoryRoot;
         this._git = git;
         this.Output = output;
+        this.CommitTimeout = commitTimeout;
     }
 
     public string RepositoryRoot { get; }
 
     public OutputFolder Output { get; }
+
+    // How long commit and amend_message may run the hooks before git is stopped
+    public TimeSpan CommitTimeout { get; }
 
     public GitRunner CreateGit()
     {
@@ -51,6 +55,19 @@ public sealed class ToolContext
     {
         return GuardAsync(() =>
             this.CreateGit().RunAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken)
+        );
+    }
+
+    // A timeout is returned as a result marked TimedOut, with git's output so far, rather than as a tool failure
+    public ValueTask<GitResult> RunUntilTimeoutAsync(
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        return GuardAsync(() =>
+            this.CreateGit()
+                .RunUntilTimeoutAsync(arguments: arguments, timeout: timeout, cancellationToken: cancellationToken)
         );
     }
 

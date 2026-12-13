@@ -33,7 +33,12 @@ public static class Program
 
     public static McpServerOptions CreateOptions(GitMcpEnvironment environment, string? git, OutputFolder output)
     {
-        ToolContext context = new(repositoryRoot: environment.RepositoryRoot, git: git, output: output);
+        ToolContext context = new(
+            repositoryRoot: environment.RepositoryRoot,
+            git: git,
+            output: output,
+            commitTimeout: environment.CommitTimeout
+        );
 
         return ServerOptionsFactory.Create(
             repositoryRoot: environment.RepositoryRoot,

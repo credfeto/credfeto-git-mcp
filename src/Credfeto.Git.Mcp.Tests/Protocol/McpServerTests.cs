@@ -34,7 +34,8 @@ public sealed class McpServerTests : TestBase
         GitMcpEnvironment environment = new(
             RepositoryRoot: directory.Path,
             RepositoryRootSource: RepositoryRootSource.VARIABLE,
-            OutputDirectory: directory.Combine("output")
+            OutputDirectory: directory.Combine("output"),
+            CommitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
         McpServerOptions options = Program.CreateOptions(
             environment: environment,
@@ -148,7 +149,8 @@ public sealed class McpServerTests : TestBase
         GitMcpEnvironment environment = new(
             RepositoryRoot: repository.Root,
             RepositoryRootSource: RepositoryRootSource.VARIABLE,
-            OutputDirectory: repository.OutputDirectory
+            OutputDirectory: repository.OutputDirectory,
+            CommitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
         McpServerOptions options = Program.CreateOptions(
             environment: environment,
