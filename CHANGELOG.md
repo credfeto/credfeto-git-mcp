@@ -12,6 +12,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 ### Fixed
+- Commit hook time limit is configurable (default 3 hours); timeouts return committed:false - #32
 ### Changed
 ### Deprecated
 ### Removed
