@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,15 +9,19 @@ using Credfeto.Git.Mcp.Configuration.Exceptions;
 
 namespace Credfeto.Git.Mcp.Configuration;
 
-[DebuggerDisplay("RepositoryRoot={RepositoryRoot} ({RepositoryRootSource}), OutputDirectory={OutputDirectory}")]
+[DebuggerDisplay(
+    "RepositoryRoot={RepositoryRoot} ({RepositoryRootSource}), OutputDirectory={OutputDirectory}, CommitTimeout={CommitTimeout}"
+)]
 public sealed record GitMcpEnvironment(
     string RepositoryRoot,
     RepositoryRootSource RepositoryRootSource,
-    string OutputDirectory
+    string OutputDirectory,
+    TimeSpan CommitTimeout
 )
 {
     public const string REPOSITORY_ROOT_VARIABLE = "GIT_MCP_REPO_ROOT";
     public const string OUTPUT_DIRECTORY_VARIABLE = "GIT_MCP_OUTPUT_DIR";
+    public const string COMMIT_TIMEOUT_VARIABLE = "GIT_MCP_COMMIT_TIMEOUT_MINUTES";
     public const string STATE_HOME_VARIABLE = "XDG_STATE_HOME";
     public const string HOME_VARIABLE = "HOME";
     public const string DEFAULT_REPOSITORY_ROOT = "/workspace/repo";
@@ -24,6 +29,10 @@ public sealed record GitMcpEnvironment(
 
     private const string OUTPUT_FOLDER = "output";
     private const string PRIVATE_FOLDER_DESCRIPTION = "a new private folder in the temporary directory";
+
+    // The default is also the cap: a commit whose hooks run longer than this is stopped, so a hung hook can never hold
+    // the call (and the index lock) open indefinitely
+    public static readonly TimeSpan MaximumCommitTimeout = TimeSpan.FromHours(3);
 
     public static async ValueTask<GitMcpEnvironment> ResolveAsync(
         GitMcpEnvironmentSources sources,
@@ -42,7 +51,34 @@ public sealed record GitMcpEnvironment(
             createPrivateFolder: sources.CreatePrivateFolder
         );
 
-        return new(RepositoryRoot: repositoryRoot, RepositoryRootSource: source, OutputDirectory: outputDirectory);
+        return new(
+            RepositoryRoot: repositoryRoot,
+            RepositoryRootSource: source,
+            OutputDirectory: outputDirectory,
+            CommitTimeout: ResolveCommitTimeout(sources.GetVariable(COMMIT_TIMEOUT_VARIABLE))
+        );
+    }
+
+    // Unlike the paths, a bad value is not a startup error: the timeout only bounds how long a commit may run, and the
+    // default is the safest value it could take
+    private static TimeSpan ResolveCommitTimeout(string? value)
+    {
+        if (
+            !int.TryParse(
+                s: value,
+                style: NumberStyles.None,
+                provider: CultureInfo.InvariantCulture,
+                result: out int minutes
+            )
+            || minutes <= 0
+        )
+        {
+            return MaximumCommitTimeout;
+        }
+
+        TimeSpan configured = TimeSpan.FromMinutes(minutes);
+
+        return configured < MaximumCommitTimeout ? configured : MaximumCommitTimeout;
     }
 
     public string DescribeRepositoryRoot()

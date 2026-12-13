@@ -14,6 +14,11 @@ namespace Credfeto.Git.Mcp.Git;
 // would point git at another repository
 public sealed class GitRunner
 {
+    // Not an exit code git can give, so a stopped run is never mistaken for one that finished
+    public const int TIMED_OUT_EXIT_CODE = -1;
+
+    private const int READ_BUFFER_SIZE = 4096;
+
     // Variables git exports to hooks that point it at a specific repository; inherited by the child they would
     // override the -C directory
     private static readonly string[] RepositoryLocatingVariables =
@@ -50,6 +55,7 @@ public sealed class GitRunner
             arguments: arguments,
             outputFile: null,
             timeout: timeout,
+            returnOnTimeout: false,
             cancellationToken: cancellationToken
         );
     }
@@ -66,6 +72,24 @@ public sealed class GitRunner
             arguments: arguments,
             outputFile: outputFile,
             timeout: timeout,
+            returnOnTimeout: false,
+            cancellationToken: cancellationToken
+        );
+    }
+
+    // Like RunAsync, but reaching the time limit stops git and returns what it wrote until then, marked TimedOut, rather
+    // than throwing: for long hook runs, where that output is the only clue to what the hooks were doing
+    public ValueTask<GitResult> RunUntilTimeoutAsync(
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        return this.RunCoreAsync(
+            arguments: arguments,
+            outputFile: null,
+            timeout: timeout,
+            returnOnTimeout: true,
             cancellationToken: cancellationToken
         );
     }
@@ -74,6 +98,7 @@ public sealed class GitRunner
         IReadOnlyList<string> arguments,
         string? outputFile,
         TimeSpan timeout,
+        bool returnOnTimeout,
         CancellationToken cancellationToken
     )
     {
@@ -84,31 +109,45 @@ public sealed class GitRunner
 
         Start(process);
 
+        // Read as it arrives rather than all at once at the end, so what git wrote before a timeout is still there
+        StringBuilder output = new();
+        StringBuilder error = new();
+        Task errorReader = ReadTextAsync(reader: process.StandardError, text: error, cancellationToken: limit.Token);
+
         try
         {
-            Task<string> error = process.StandardError.ReadToEndAsync(limit.Token);
-            string output = await ReadOutputAsync(
+            await ReadOutputAsync(
                 process: process,
                 outputFile: outputFile,
+                output: output,
                 cancellationToken: limit.Token
             );
+            await errorReader;
             await process.WaitForExitAsync(limit.Token);
 
-            return new(ExitCode: process.ExitCode, Output: output, Error: await error);
+            return new(ExitCode: process.ExitCode, Output: output.ToString(), Error: error.ToString());
         }
         catch (OperationCanceledException exception)
         {
             Kill(process);
+
+            // The reader must have stopped before its text is read
+            await errorReader.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
             if (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
 
-            throw new GitTimeoutException(
-                message: "git did not finish in time and was stopped",
-                innerException: exception
-            );
+            return returnOnTimeout
+                ? new(ExitCode: TIMED_OUT_EXIT_CODE, Output: output.ToString(), Error: error.ToString())
+                {
+                    TimedOut = true,
+                }
+                : throw new GitTimeoutException(
+                    message: "git did not finish in time and was stopped",
+                    innerException: exception
+                );
         }
     }
 
@@ -129,21 +168,37 @@ public sealed class GitRunner
         process.StandardInput.Close();
     }
 
-    private static async ValueTask<string> ReadOutputAsync(
+    private static async ValueTask ReadOutputAsync(
         Process process,
         string? outputFile,
+        StringBuilder output,
         CancellationToken cancellationToken
     )
     {
         if (outputFile is null)
         {
-            return await process.StandardOutput.ReadToEndAsync(cancellationToken);
+            await ReadTextAsync(reader: process.StandardOutput, text: output, cancellationToken: cancellationToken);
+
+            return;
         }
 
         await using FileStream file = new(path: outputFile, options: PrivateFiles.NewFile());
         await process.StandardOutput.BaseStream.CopyToAsync(destination: file, cancellationToken: cancellationToken);
+    }
 
-        return string.Empty;
+    private static async Task ReadTextAsync(
+        StreamReader reader,
+        StringBuilder text,
+        CancellationToken cancellationToken
+    )
+    {
+        char[] buffer = new char[READ_BUFFER_SIZE];
+        int read;
+
+        while ((read = await reader.ReadAsync(buffer: buffer.AsMemory(), cancellationToken: cancellationToken)) > 0)
+        {
+            _ = text.Append(value: buffer, startIndex: 0, charCount: read);
+        }
     }
 
     private ProcessStartInfo CreateStartInfo(IReadOnlyList<string> arguments)

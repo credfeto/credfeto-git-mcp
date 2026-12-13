@@ -107,6 +107,35 @@ public sealed class AmendMessageToolTests : TestBase
     }
 
     [Fact]
+    public async Task AHookPastTheTimeoutIsStoppedAndLeavesHeadAsItWasAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await CommitRepository.CreateAsync(cancellationToken);
+        await CommitRepository.StageAsync(repository: repository, cancellationToken: cancellationToken);
+        await repository.CommitAllAsync(message: "wip", cancellationToken: cancellationToken);
+        string head = await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken);
+        await CommitRepository.WriteHookAsync(
+            repository: repository,
+            name: "commit-msg",
+            script: CommitRepository.SLOW_HOOK,
+            cancellationToken: cancellationToken
+        );
+
+        using JsonDocument answer = await ToolCalls.SucceedAsync(
+            tool: new AmendMessageTool(repository.ContextWithCommitTimeout(CommitRepository.ShortCommitTimeout)),
+            arguments: Arguments.WithMessage("fix: too slow\n"),
+            progress: new RecordingProgress(),
+            cancellationToken: cancellationToken
+        );
+
+        await CommitRepository.AssertTimedOutAsync(root: answer.RootElement, cancellationToken: cancellationToken);
+        Assert.Equal(
+            expected: head,
+            actual: await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken)
+        );
+    }
+
+    [Fact]
     public async Task APushedHeadIsRefusedAsync()
     {
         CancellationToken cancellationToken = this.CancellationToken();

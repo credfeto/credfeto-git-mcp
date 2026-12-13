@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using Credfeto.Git.Mcp.Configuration;
 using Credfeto.Git.Mcp.Output;
 using Credfeto.Git.Mcp.Tests.Helpers;
 using Credfeto.Git.Mcp.Tools;
@@ -36,7 +37,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         foreach (McpServerTool tool in ToolCatalog.Create(context))
@@ -56,7 +58,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         JsonElement schema = new DiffTool(context).ProtocolTool.InputSchema;
@@ -84,7 +87,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         JsonElement paths = new DiffTool(context)
@@ -120,7 +124,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         McpServerTool tool = Assert.Single(ToolCatalog.Create(context), candidate =>
@@ -146,7 +151,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         McpServerTool tool = Assert.Single(ToolCatalog.Create(context), static candidate =>
@@ -177,7 +183,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         McpServerTool tool = Assert.Single(ToolCatalog.Create(context), candidate =>
@@ -199,7 +206,8 @@ public sealed class ToolCatalogTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         JsonElement count = new LogTool(context)

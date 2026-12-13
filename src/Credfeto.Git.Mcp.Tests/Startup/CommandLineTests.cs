@@ -152,7 +152,8 @@ public sealed class CommandLineTests : TestBase
                     new GitMcpEnvironment(
                         RepositoryRoot: "/repo",
                         RepositoryRootSource: RepositoryRootSource.VARIABLE,
-                        OutputDirectory: "/output"
+                        OutputDirectory: "/output",
+                        CommitTimeout: GitMcpEnvironment.MaximumCommitTimeout
                     )
                 ),
             FindGit: () => git,

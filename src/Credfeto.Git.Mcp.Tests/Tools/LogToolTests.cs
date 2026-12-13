@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Credfeto.Git.Mcp.Configuration;
 using Credfeto.Git.Mcp.Output;
 using Credfeto.Git.Mcp.Tests.Helpers;
 using Credfeto.Git.Mcp.Tools;
@@ -269,7 +270,8 @@ public sealed class LogToolTests : TestBase
         ToolContext context = new(
             repositoryRoot: notARepository,
             git: TestGit.Executable,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         string error = await ToolCalls.FailAsync(
@@ -300,7 +302,8 @@ public sealed class LogToolTests : TestBase
         ToolContext context = new(
             repositoryRoot: directory.Path,
             git: null,
-            output: new OutputFolder(directory.Combine("output"))
+            output: new OutputFolder(directory.Combine("output")),
+            commitTimeout: GitMcpEnvironment.MaximumCommitTimeout
         );
 
         string error = await ToolCalls.FailAsync(
