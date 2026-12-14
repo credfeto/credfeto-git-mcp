@@ -93,4 +93,19 @@ public sealed class StatusParserTests : TestBase
             + "? new file.txt\0"
             + "! ignored.txt\0";
     }
+
+    [Theory]
+    [InlineData("1 ")]
+    [InlineData("1 .M N...")]
+    [InlineData("2 ")]
+    [InlineData("2 R. N... 100644 100644 100644 a b R100")]
+    [InlineData("u ")]
+    [InlineData("u UU N... 100644")]
+    public static void TruncatedRecordsAreSkipped(string record)
+    {
+        StatusReport report = StatusParser.Parse(record + "\0? kept.txt\0");
+
+        StatusEntry entry = Assert.Single(report.Entries);
+        Assert.Equal(expected: "kept.txt", actual: entry.Path);
+    }
 }
