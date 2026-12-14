@@ -135,17 +135,21 @@ public static class StatusParser
         switch (record)
         {
             case ['1', ' ', ..]:
-                entries.Add(Ordinary(record));
+                AddIfValid(entries: entries, entry: Ordinary(record));
 
                 return index + 1;
             case ['2', ' ', ..]:
-                entries.Add(
-                    Renamed(record: record, originalPath: index + 1 < records.Length ? records[index + 1] : null)
+                StatusEntry? renamed = Renamed(
+                    record: record,
+                    originalPath: index + 1 < records.Length ? records[index + 1] : null
                 );
 
-                return index + 2;
+                AddIfValid(entries: entries, entry: renamed);
+
+                // A malformed record is skipped on its own, so the next record is not swallowed as its original path
+                return renamed is null ? index + 1 : index + 2;
             case ['u', ' ', ..]:
-                entries.Add(Unmerged(record));
+                AddIfValid(entries: entries, entry: Unmerged(record));
 
                 return index + 1;
             case ['?', ' ', ..]:
@@ -162,33 +166,54 @@ public static class StatusParser
         }
     }
 
+    private static void AddIfValid(List<StatusEntry> entries, StatusEntry? entry)
+    {
+        if (entry is not null)
+        {
+            entries.Add(entry);
+        }
+    }
+
     // 1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>
-    private static StatusEntry Ordinary(string record)
+    private static StatusEntry? Ordinary(string record)
     {
         string[] fields = record.Split(separator: Space, count: 9);
 
-        return Entry(kind: CHANGED, states: fields[1], path: fields[^1], originalPath: null);
+        return fields.Length < 9 ? null : Entry(kind: CHANGED, states: fields[1], path: fields[^1], originalPath: null);
     }
 
     // 2 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <X><score> <path>, then <origPath> as the next record
-    private static StatusEntry Renamed(string record, string? originalPath)
+    private static StatusEntry? Renamed(string record, string? originalPath)
     {
         string[] fields = record.Split(separator: Space, count: 10);
+
+        if (fields.Length < 10)
+        {
+            return null;
+        }
+
         string kind = fields[8] is ['C', ..] ? COPIED : RENAMED;
 
         return Entry(kind: kind, states: fields[1], path: fields[^1], originalPath: originalPath);
     }
 
     // u <XY> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>
-    private static StatusEntry Unmerged(string record)
+    private static StatusEntry? Unmerged(string record)
     {
         string[] fields = record.Split(separator: Space, count: 11);
 
-        return Entry(kind: UNMERGED, states: fields[1], path: fields[^1], originalPath: null);
+        return fields.Length < 11
+            ? null
+            : Entry(kind: UNMERGED, states: fields[1], path: fields[^1], originalPath: null);
     }
 
-    private static StatusEntry Entry(string kind, string states, string path, string? originalPath)
+    private static StatusEntry? Entry(string kind, string states, string path, string? originalPath)
     {
+        if (states.Length == 0)
+        {
+            return null;
+        }
+
         return new(
             Kind: kind,
             Index: states[..1],
