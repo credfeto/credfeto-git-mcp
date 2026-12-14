@@ -11,10 +11,12 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
-- Property-based tests for RepositoryPath containment (CsCheck)
+- Property-based tests (CsCheck) for RepositoryPath resolution, including pattern and ref variants
 ### Fixed
 - Commit hook timeout set by GIT_MCP_COMMIT_TIMEOUT_MINUTES (max 3 hours); timeouts reported - #32
+- RepositoryPath rejects resolved paths starting with '-' or ':' that normalisation let through
 ### Changed
+- Test dependency xunit.v3.aot.mtp-v2 updated to 4.0.4 to fix NU1603 restore errors
 ### Deprecated
 ### Removed
 ### Deployment Changes
