@@ -15,6 +15,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Fixed
 - Commit hook timeout set by GIT_MCP_COMMIT_TIMEOUT_MINUTES (max 3 hours); timeouts reported - #32
 - RepositoryPath rejects resolved paths starting with '-' or ':' that normalisation let through
+- StatusParser skips malformed or truncated status records instead of throwing (#35)
 ### Changed
 - Test dependency xunit.v3.aot.mtp-v2 updated to 4.0.4 to fix NU1603 restore errors
 ### Deprecated
