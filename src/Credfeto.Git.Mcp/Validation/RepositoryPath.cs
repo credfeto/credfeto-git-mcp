@@ -62,8 +62,11 @@ public static class RepositoryPath
 
         string[] parts = relative.Split(Path.DirectorySeparatorChar);
 
+        // The leading character is checked again on the result, as "./-x" or "a/../:!x" only reach one through
+        // normalising, and git reads pathspec magic even after --
         if (
             Path.IsPathRooted(relative)
+            || !HasAcceptableStart(relative)
             || parts.Any(IsForbiddenComponent)
             || inWorkTree && HasSymlinkedFolder(root: root, parts: parts)
         )
@@ -77,9 +80,13 @@ public static class RepositoryPath
     private static bool IsAcceptableText([NotNullWhen(true)] string? path, string forbidden)
     {
         return !string.IsNullOrWhiteSpace(path)
-            && path is not ['-', ..]
-            && path is not [':', ..]
+            && HasAcceptableStart(path)
             && !path.Any(character => IsForbiddenCharacter(character: character, forbidden: forbidden));
+    }
+
+    private static bool HasAcceptableStart(string path)
+    {
+        return path is not ['-' or ':', ..];
     }
 
     private static bool IsForbiddenCharacter(char character, string forbidden)

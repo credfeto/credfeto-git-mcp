@@ -15,9 +15,35 @@ public sealed class RepositoryPathTests : TestBase
     [InlineData("--output=/tmp/x")]
     [InlineData("--output=x")]
     [InlineData("--all")]
+    [InlineData("-/../x")]
+    [InlineData(":/../x")]
     public static void LeadingDashIsRefused(string path)
     {
         AssertRefused(path);
+    }
+
+    [Theory]
+    [InlineData("./-nA")]
+    [InlineData("./-x")]
+    [InlineData("./:!x")]
+    [InlineData("a/../:(top)x")]
+    [InlineData("dir/../--output=x")]
+    public static void AnOptionOrPathspecMagicReachedByNormalisingIsRefused(string path)
+    {
+        using TemporaryDirectory root = new();
+
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.Resolve(repositoryRoot: root.Path, path: path)
+        );
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolveAtRef(repositoryRoot: root.Path, path: path)
+        );
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolvePattern(repositoryRoot: root.Path, path: path)
+        );
+        _ = Assert.Throws<InvalidRepositoryPathException>(() =>
+            RepositoryPath.ResolvePatternAtRef(repositoryRoot: root.Path, path: path)
+        );
     }
 
     [Theory]
@@ -89,6 +115,8 @@ public sealed class RepositoryPathTests : TestBase
     [InlineData("..foo", "..foo")]
     [InlineData(".gitignore", ".gitignore")]
     [InlineData("a b.txt", "a b.txt")]
+    [InlineData("a/-x", "a/-x")]
+    [InlineData("a/:x", "a/:x")]
     public static void PathsInsideTheRootAreMadeRelative(string path, string expected)
     {
         using TemporaryDirectory root = new();
