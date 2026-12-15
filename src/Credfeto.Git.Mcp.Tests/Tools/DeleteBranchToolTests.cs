@@ -16,6 +16,10 @@ public sealed class DeleteBranchToolTests : TestBase
 
     private const string FULL_REF = "refs/heads/" + BRANCH;
 
+    private const string UNREACHABLE_REMOTE = "unreachable";
+
+    private const string ERROR_FILE_MARKER = "git's error output is in ";
+
     [Fact]
     public async Task APushedBranchIsDeletedLocallyOnlyAsync()
     {
@@ -105,6 +109,53 @@ public sealed class DeleteBranchToolTests : TestBase
         );
 
         Assert.Equal(expected: DeleteBranchTool.UNPUSHED, actual: error);
+        Assert.Equal(
+            expected: sha,
+            actual: await repository.ShaAsync(revision: FULL_REF, cancellationToken: cancellationToken)
+        );
+    }
+
+    // Pushed, tracked and merged, so the branch would be deleted if the second remote's failed fetch were ignored
+    [Fact]
+    public async Task ABranchIsKeptWhenFetchingAnyRemoteFailsAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await TestRepository.CreateWithOriginAsync(cancellationToken);
+        string sha = await CreateFeatureAsync(repository: repository, cancellationToken: cancellationToken);
+        await PushAsync(repository: repository, setUpstream: true, cancellationToken: cancellationToken);
+        await SwitchToMainAsync(repository: repository, cancellationToken: cancellationToken);
+        string unreachable = Path.Combine(
+            path1: Path.GetDirectoryName(repository.Root) ?? throw new InvalidOperationException("No parent"),
+            path2: UNREACHABLE_REMOTE + ".git"
+        );
+        await repository.GitAsync(
+            arguments: ["remote", "add", UNREACHABLE_REMOTE, unreachable],
+            cancellationToken: cancellationToken
+        );
+
+        string error = await ToolCalls.FailAsync(
+            tool: new DeleteBranchTool(repository.Context),
+            arguments: ToolRefusals.With(name: "name", value: BRANCH),
+            cancellationToken: cancellationToken
+        );
+
+        Assert.StartsWith(
+            expectedStartString: "git delete_branch failed with exit code ",
+            actualString: error,
+            comparisonType: StringComparison.Ordinal
+        );
+        int errorFile =
+            error.IndexOf(value: ERROR_FILE_MARKER, comparisonType: StringComparison.Ordinal)
+            + ERROR_FILE_MARKER.Length;
+        string errorOutput = await File.ReadAllTextAsync(
+            path: error[errorFile..],
+            cancellationToken: cancellationToken
+        );
+        Assert.Contains(
+            expectedSubstring: UNREACHABLE_REMOTE,
+            actualString: errorOutput,
+            comparisonType: StringComparison.Ordinal
+        );
         Assert.Equal(
             expected: sha,
             actual: await repository.ShaAsync(revision: FULL_REF, cancellationToken: cancellationToken)
