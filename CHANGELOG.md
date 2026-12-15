@@ -13,6 +13,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Added
 ### Fixed
 ### Changed
+- delete_branch keeps the branch and refuses when fetching any remote fails (#44)
 ### Deprecated
 ### Removed
 ### Deployment Changes
