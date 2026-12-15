@@ -42,6 +42,7 @@ public sealed class DeleteBranchTool : GitTool
             name: ToolNames.DELETE_BRANCH,
             title: "Git delete branch",
             description: "Fetches every remote (pruning branches they no longer have), then deletes the local branch with git branch -d. "
+                + "If fetching any remote fails, the branch is kept and the refusal has the fetch's exit code and a file with its error output. "
                 + "Refuses main, master, develop and release/*, a branch checked out in any work tree, and a branch with commits that are on no remote-tracking branch; git itself refuses a branch that is not merged. "
                 + "Never force-deletes and never deletes a remote branch. "
                 + "A refusal has git's exit code and a file with its error output. There is no option parameter",
