@@ -44,7 +44,7 @@ public sealed class StatusTool : GitTool
         : base(
             name: ToolNames.STATUS,
             title: "Git status",
-            description: "The working tree status of the repository: the current branch (null when HEAD is detached), its upstream with how many commits it is ahead and behind, every changed, renamed, copied, unmerged and untracked entry with its index and work tree state, and the rebase (with its step and onto) or merge in progress, if any. Lists at most 200 entries; when there are more, the full list is written to a file whose path is returned. include_ignored also lists the ignored files",
+            description: "The working tree status of the repository: the current branch (null when HEAD is detached), its upstream with how many commits it is ahead and behind, every changed, renamed, copied, unmerged and untracked entry with its index and work tree state, and the rebase (with its step, onto and replaying, the sha of the original commit being applied when it stopped on one) or merge in progress, if any. Lists at most 200 entries; when there are more, the full list is written to a file whose path is returned. include_ignored also lists the ignored files",
             schema: [IncludeIgnored],
             hints: ToolHints.LocalReadOnly
         )

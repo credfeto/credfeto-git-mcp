@@ -20,6 +20,10 @@ public sealed class RevisionSpecTests : TestBase
     [InlineData("feat/9-read-tools")]
     [InlineData("refs/heads/main")]
     [InlineData("v1.2.3")]
+    [InlineData("REBASE_HEAD")]
+    [InlineData("ORIG_HEAD")]
+    [InlineData("MERGE_HEAD")]
+    [InlineData("FETCH_HEAD")]
     public static void AcceptedRevisions(string revision)
     {
         Assert.True(condition: RevisionSpec.IsValid(revision), userMessage: "The revision should be accepted");

@@ -14,6 +14,8 @@ public sealed class OperationReaderTests : TestBase
 {
     private const string SHA1 = "0123456789abcdef0123456789abcdef01234567";
     private const string SHA256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    private const string REPLAYED = "fedcba9876543210fedcba9876543210fedcba98";
+    private const string REBASE_HEAD = "REBASE_HEAD";
 
     [Fact]
     public async Task NothingInProgressIsNullAsync()
@@ -39,6 +41,11 @@ public sealed class OperationReaderTests : TestBase
             files: [("msgnum", "2\n"), ("end", "5\n"), ("onto", SHA256 + "\n"), ("head-name", "refs/heads/feat/x\n")],
             cancellationToken: cancellationToken
         );
+        _ = await gitDirectory.WriteAsync(
+            relative: REBASE_HEAD,
+            content: REPLAYED + "\n",
+            cancellationToken: cancellationToken
+        );
 
         StatusOperation? operation = await OperationReader.ReadAsync(
             gitDirectory: gitDirectory.Path,
@@ -52,6 +59,7 @@ public sealed class OperationReaderTests : TestBase
                 Total: 5,
                 Onto: SHA256,
                 Branch: "feat/x",
+                Replaying: REPLAYED,
                 MergeHead: null
             ),
             actual: operation
@@ -76,6 +84,11 @@ public sealed class OperationReaderTests : TestBase
             ],
             cancellationToken: cancellationToken
         );
+        _ = await gitDirectory.WriteAsync(
+            relative: REBASE_HEAD,
+            content: SHA256 + "\r\n",
+            cancellationToken: cancellationToken
+        );
 
         StatusOperation? operation = await OperationReader.ReadAsync(
             gitDirectory: gitDirectory.Path,
@@ -89,6 +102,7 @@ public sealed class OperationReaderTests : TestBase
                 Total: 3,
                 Onto: SHA1,
                 Branch: null,
+                Replaying: SHA256,
                 MergeHead: null
             ),
             actual: operation
@@ -132,6 +146,11 @@ public sealed class OperationReaderTests : TestBase
             ],
             cancellationToken: cancellationToken
         );
+        _ = await gitDirectory.WriteAsync(
+            relative: REBASE_HEAD,
+            content: "--output=/tmp/x\n",
+            cancellationToken: cancellationToken
+        );
 
         StatusOperation? operation = await OperationReader.ReadAsync(
             gitDirectory: gitDirectory.Path,
@@ -145,6 +164,7 @@ public sealed class OperationReaderTests : TestBase
                 Total: null,
                 Onto: null,
                 Branch: null,
+                Replaying: null,
                 MergeHead: null
             ),
             actual: operation
@@ -188,6 +208,96 @@ public sealed class OperationReaderTests : TestBase
     }
 
     [Fact]
+    public async Task ALinkedRebaseHeadIsNotFollowedAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Creating a symbolic link needs extra rights on Windows
+            return;
+        }
+
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TemporaryDirectory gitDirectory = new();
+        await WriteAsync(
+            directory: gitDirectory,
+            relative: "rebase-merge",
+            files: [("msgnum", "1\n"), ("end", "1\n")],
+            cancellationToken: cancellationToken
+        );
+        string target = await gitDirectory.WriteAsync(
+            relative: "elsewhere",
+            content: REPLAYED + "\n",
+            cancellationToken: cancellationToken
+        );
+        _ = File.CreateSymbolicLink(path: gitDirectory.Combine(REBASE_HEAD), pathToTarget: target);
+
+        StatusOperation? operation = await OperationReader.ReadAsync(
+            gitDirectory: gitDirectory.Path,
+            cancellationToken: cancellationToken
+        );
+
+        Assert.NotNull(operation);
+        Assert.Null(operation.Replaying);
+    }
+
+    [Fact]
+    public async Task ARebaseHeadInsideTheRebaseFolderIsIgnoredAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TemporaryDirectory gitDirectory = new();
+        await WriteAsync(
+            directory: gitDirectory,
+            relative: "rebase-merge",
+            files: [("msgnum", "1\n"), ("end", "1\n"), (REBASE_HEAD, REPLAYED + "\n")],
+            cancellationToken: cancellationToken
+        );
+
+        StatusOperation? operation = await OperationReader.ReadAsync(
+            gitDirectory: gitDirectory.Path,
+            cancellationToken: cancellationToken
+        );
+
+        Assert.NotNull(operation);
+        Assert.Null(operation.Replaying);
+    }
+
+    [Theory]
+    [InlineData("fedcba9876543210fedcba9876543210fedcba98\n", "fedcba9876543210fedcba9876543210fedcba98")]
+    [InlineData(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n",
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    )]
+    [InlineData("FEDCBA9876543210FEDCBA9876543210FEDCBA98\n", null)]
+    [InlineData("fedcba9876543210fedcba9876543210fedcba9\n", null)]
+    [InlineData("fedcba9876543210fedcba9876543210fedcba98a\n", null)]
+    [InlineData("--output=/tmp/x\n", null)]
+    [InlineData("\n", null)]
+    public async Task OnlyAShaIsTakenAsTheReplayedCommitAsync(string content, string? expected)
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TemporaryDirectory gitDirectory = new();
+        await WriteAsync(
+            directory: gitDirectory,
+            relative: "rebase-merge",
+            files: [("msgnum", "1\n"), ("end", "1\n")],
+            cancellationToken: cancellationToken
+        );
+        _ = await gitDirectory.WriteAsync(
+            relative: REBASE_HEAD,
+            content: content,
+            cancellationToken: cancellationToken
+        );
+
+        StatusOperation? operation = await OperationReader.ReadAsync(
+            gitDirectory: gitDirectory.Path,
+            cancellationToken: cancellationToken
+        );
+
+        Assert.NotNull(operation);
+        Assert.Equal(expected: expected, actual: operation.Replaying);
+    }
+
+    [Fact]
     public async Task AFileThatCannotBeOpenedIsLeftOutAsync()
     {
         CancellationToken cancellationToken = this.CancellationToken();
@@ -218,6 +328,7 @@ public sealed class OperationReaderTests : TestBase
                 Total: null,
                 Onto: null,
                 Branch: null,
+                Replaying: null,
                 MergeHead: null
             ),
             actual: operation
@@ -251,6 +362,7 @@ public sealed class OperationReaderTests : TestBase
                 Total: null,
                 Onto: null,
                 Branch: null,
+                Replaying: null,
                 MergeHead: expected
             ),
             actual: operation

@@ -4,7 +4,7 @@ namespace Credfeto.Git.Mcp.Tools;
 public static class ToolDescriptions
 {
     public const string REF =
-        "A ref: HEAD, HEAD~N (N from 1 to 100), a commit sha (7 to 40 hex characters) or a branch, tag or remote-tracking ref name such as origin/main";
+        "A ref: HEAD, HEAD~N (N from 1 to 100), a commit sha (7 to 40 hex characters), a branch, tag or remote-tracking ref name such as origin/main, or a pseudo-ref such as REBASE_HEAD, ORIG_HEAD, MERGE_HEAD or FETCH_HEAD";
 
     public const string PATH_AT_REF =
         "A path relative to the repository root, as it is at the ref (it need not exist in the work tree)";

@@ -75,6 +75,15 @@ public sealed class RebaseContinueToolTests : TestBase
         );
         Assert.Equal(expected: 2, actual: root.GetProperty("step").GetInt32());
         Assert.Equal(expected: 2, actual: root.GetProperty("total").GetInt32());
+
+        // The second stop is replaying the branch's last commit, so the value is read afresh rather than kept from the first
+        Assert.Equal(
+            expected: await repository.ShaAsync(
+                revision: RebaseRepository.BRANCH,
+                cancellationToken: cancellationToken
+            ),
+            actual: root.GetProperty("replaying").GetString()
+        );
         Assert.True(condition: RebaseRepository.IsRebaseInProgress(repository), userMessage: "rebase in progress");
     }
 

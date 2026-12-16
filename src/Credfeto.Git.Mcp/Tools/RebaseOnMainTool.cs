@@ -32,7 +32,7 @@ public sealed class RebaseOnMainTool : GitTool
             description: "Fetches origin and rebases the current branch onto origin/main, running the repository's hooks. "
                 + "Refuses main, master, develop and release/*, a detached HEAD, a rebase or merge in progress, and a branch that is not where origin's branch of the same name is. "
                 + "Returns up_to_date when origin/main has nothing new, rebased with the new HEAD and whether a push needs force_with_lease, "
-                + "or conflict with the unmerged files and the step it stopped at, leaving the rebase in progress for rebase_continue or rebase_abort. "
+                + "or conflict with the unmerged files, the step it stopped at and replaying (the sha of the original commit being applied, also readable as the REBASE_HEAD ref), leaving the rebase in progress for rebase_continue or rebase_abort. "
                 + "Never interactive. There are no parameters",
             schema: [],
             hints: new(ReadOnly: false, OpenWorld: true, Destructive: false, Idempotent: true)

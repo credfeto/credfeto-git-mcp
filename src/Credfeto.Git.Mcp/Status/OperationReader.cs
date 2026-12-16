@@ -28,6 +28,7 @@ public static class OperationReader
         if (IsRealDirectory(rebaseMerge))
         {
             return await RebaseAsync(
+                gitDirectory: gitDirectory,
                 folder: rebaseMerge,
                 stepFile: "msgnum",
                 totalFile: "end",
@@ -41,6 +42,7 @@ public static class OperationReader
         if (IsRealDirectory(rebaseApply) && IsRealFile(Path.Combine(path1: rebaseApply, path2: "rebasing")))
         {
             return await RebaseAsync(
+                gitDirectory: gitDirectory,
                 folder: rebaseApply,
                 stepFile: "next",
                 totalFile: "last",
@@ -57,12 +59,16 @@ public static class OperationReader
                 Total: null,
                 Onto: null,
                 Branch: null,
+                Replaying: null,
                 MergeHead: Sha(await ReadLineAsync(path: mergeHead, cancellationToken: cancellationToken))
             )
             : null;
     }
 
+    // REBASE_HEAD sits beside MERGE_HEAD in the git directory, not in the rebase's own folder, and only exists while the
+    // rebase is stopped applying a commit
     private static async ValueTask<StatusOperation> RebaseAsync(
+        string gitDirectory,
         string folder,
         string stepFile,
         string totalFile,
@@ -78,6 +84,9 @@ public static class OperationReader
             Onto: Sha(await ReadInFolderAsync(folder: folder, name: "onto", cancellationToken: cancellationToken)),
             Branch: BranchName(
                 await ReadInFolderAsync(folder: folder, name: "head-name", cancellationToken: cancellationToken)
+            ),
+            Replaying: Sha(
+                await ReadInFolderAsync(folder: gitDirectory, name: "REBASE_HEAD", cancellationToken: cancellationToken)
             ),
             MergeHead: null
         );
