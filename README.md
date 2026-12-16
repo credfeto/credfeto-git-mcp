@@ -19,6 +19,10 @@ Clients register it under the server name `git`, so its tools appear as `mcp__gi
 | `Credfeto.Git.Mcp` | The server (`credfeto-git-mcp`): a Native AOT executable for `linux-x64`, with a framework-dependent `any` package for every other platform. |
 | `Credfeto.Git.Mcp.Tests` | Unit tests, using temporary git repositories isolated from the user's hooks, signing and identity. |
 
+### Property-based tests
+
+The property-based tests (CsCheck) use a new random seed on every run, so each run tries different inputs. When one fails, its message gives the seed, for example `Set seed: "f3KyZVo_W2y2" or -e CsCheck_Seed=f3KyZVo_W2y2 to reproduce`. Set the `CsCheck_Seed` environment variable to that value to run the same inputs again; leave it unset for random seeds.
+
 ## Tools
 
 `tools/list` returns the tools sorted by name.
