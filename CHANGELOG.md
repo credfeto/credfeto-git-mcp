@@ -11,6 +11,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ## [Unreleased]
 ### Security
 ### Added
+- Expose the replayed commit (replaying) in rebase conflict results and status
 ### Fixed
 ### Changed
 - delete_branch keeps the branch and refuses when fetching any remote fails (#44)
