@@ -306,6 +306,35 @@ public sealed class StatusToolTests : TestBase
         Assert.Equal(expected: 4, actual: inProgress.GetProperty("total").GetInt32());
         Assert.Equal(expected: onto, actual: inProgress.GetProperty("onto").GetString());
         Assert.Equal(expected: "main", actual: inProgress.GetProperty("branch").GetString());
+
+        // Stopping at an exec is not stopping while applying a commit, so there is no replayed commit to report
+        Assert.False(condition: inProgress.TryGetProperty("replaying", out _), userMessage: inProgress.ToString());
+    }
+
+    [Fact]
+    public async Task ARebaseStoppedOnAConflictReportsTheReplayedCommitAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await RebaseRepository.CreateConflictingAsync(cancellationToken);
+        await RebaseRepository.StartConflictAsync(repository: repository, cancellationToken: cancellationToken);
+
+        using JsonDocument answer = await StatusAsync(
+            repository: repository,
+            json: "{}",
+            cancellationToken: cancellationToken
+        );
+
+        JsonElement inProgress = answer.RootElement.GetProperty("inProgress");
+        Assert.Equal(expected: "rebase", actual: inProgress.GetProperty("kind").GetString());
+
+        // The branch ref still points at the original tip mid-rebase, so the second of its three commits is its parent
+        Assert.Equal(
+            expected: await repository.ShaAsync(
+                revision: RebaseRepository.BRANCH + "~1",
+                cancellationToken: cancellationToken
+            ),
+            actual: inProgress.GetProperty("replaying").GetString()
+        );
     }
 
     private static async ValueTask<TestRepository> RepositoryIgnoringLogsAsync(CancellationToken cancellationToken)

@@ -22,7 +22,7 @@ public sealed class RebaseContinueTool : GitTool
             description: "Continues the rebase in progress once its conflicts are resolved and staged, keeping each commit's message and running the repository's hooks. "
                 + "Refuses when no rebase is in progress, or when the index still has unmerged entries. "
                 + "Returns rebased with the new HEAD and whether a push needs force_with_lease, "
-                + "or conflict with the unmerged files and the step it stopped at. There are no parameters",
+                + "or conflict with the unmerged files, the step it stopped at and replaying (the sha of the original commit being applied, also readable as the REBASE_HEAD ref). There are no parameters",
             schema: [],
             hints: new(ReadOnly: false, OpenWorld: false, Destructive: false, Idempotent: false)
         )

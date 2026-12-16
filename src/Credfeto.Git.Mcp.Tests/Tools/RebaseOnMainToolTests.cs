@@ -127,6 +127,15 @@ public sealed class RebaseOnMainToolTests : TestBase
             expected: await repository.ShaAsync(revision: "HEAD", cancellationToken: cancellationToken),
             actual: root.GetProperty("head").GetString()
         );
+
+        // The branch ref still points at the original tip mid-rebase, so the second of its three commits is its parent
+        Assert.Equal(
+            expected: await repository.ShaAsync(
+                revision: RebaseRepository.BRANCH + "~1",
+                cancellationToken: cancellationToken
+            ),
+            actual: root.GetProperty("replaying").GetString()
+        );
         Assert.Contains(
             expectedSubstring: RebaseRepository.CONFLICTING_FILE,
             actualString: await File.ReadAllTextAsync(

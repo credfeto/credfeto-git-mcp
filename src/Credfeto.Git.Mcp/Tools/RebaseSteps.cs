@@ -102,6 +102,7 @@ public static class RebaseSteps
                 FullListFile: null,
                 Step: null,
                 Total: null,
+                Replaying: null,
                 ExitCode: null,
                 OutputFile: null
             )
@@ -136,6 +137,7 @@ public static class RebaseSteps
                 FullListFile: null,
                 Step: null,
                 Total: null,
+                Replaying: null,
                 ExitCode: null,
                 OutputFile: null
             )
@@ -184,6 +186,7 @@ public static class RebaseSteps
             ),
             Step: stopped.Step,
             Total: stopped.Total,
+            Replaying: stopped.Replaying,
             ExitCode: result.ExitCode,
             OutputFile: outputFile
         );

@@ -52,6 +52,29 @@ public sealed class RevParseToolTests : TestBase
     }
 
     [Fact]
+    public async Task ThePseudoRefOfTheReplayedCommitResolvesMidRebaseAsync()
+    {
+        CancellationToken cancellationToken = this.CancellationToken();
+        using TestRepository repository = await RebaseRepository.CreateConflictingAsync(cancellationToken);
+        await RebaseRepository.StartConflictAsync(repository: repository, cancellationToken: cancellationToken);
+
+        using JsonDocument answer = await ToolCalls.SucceedAsync(
+            tool: new RevParseTool(repository.Context),
+            arguments: Arguments.Parse("""{"ref":"REBASE_HEAD"}"""),
+            cancellationToken: cancellationToken
+        );
+
+        // The branch ref still points at the original tip mid-rebase, so the second of its three commits is its parent
+        Assert.Equal(
+            expected: await repository.ShaAsync(
+                revision: RebaseRepository.BRANCH + "~1",
+                cancellationToken: cancellationToken
+            ),
+            actual: answer.RootElement.GetProperty("sha").GetString()
+        );
+    }
+
+    [Fact]
     public async Task AMissingRefIsReportedAsync()
     {
         CancellationToken cancellationToken = this.CancellationToken();
