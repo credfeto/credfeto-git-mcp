@@ -12,11 +12,11 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Security
 ### Added
 - Expose the replayed commit (replaying) in rebase conflict results and status
+- delete_branch accepts allowRewrittenMerged to delete branches already merged under rewritten SHAs
 ### Fixed
 ### Changed
 - delete_branch keeps the branch and refuses when fetching any remote fails (#44)
 - Differential property-based tests of GitRefName against git check-ref-format
-- delete_branch can delete a branch whose changes were merged under rewritten SHAs
 ### Deprecated
 ### Removed
 ### Deployment Changes
