@@ -229,9 +229,11 @@ public sealed class DeleteBranchTool : GitTool
             return MERGE_TREE_CHECK;
         }
 
+        string report = NotUpstreamReport(commits: notUpstreamCommits, paths: notUpstreamPaths);
+
         string file = await this._context.Output.WriteTextAsync(
             fileName: NOT_UPSTREAM_FILE,
-            content: NotUpstreamReport(commits: notUpstreamCommits, paths: notUpstreamPaths),
+            content: report,
             cancellationToken: cancellationToken
         );
 
