@@ -16,6 +16,7 @@ Please ADD ALL Changes to the UNRELEASED SECTION and not a specific release
 ### Changed
 - delete_branch keeps the branch and refuses when fetching any remote fails (#44)
 - Differential property-based tests of GitRefName against git check-ref-format
+- delete_branch can delete a branch whose changes were merged under rewritten SHAs
 ### Deprecated
 ### Removed
 ### Deployment Changes
